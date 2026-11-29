@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Задачи: просроченные, сегодня и завтра</title>
+  <style>
+    :root{color-scheme:light dark;--bg:#f5f5f2;--card:#fff;--ink:#202420;--mut:#72776f;--line:#dedfd8;--accent:#285b48}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+    main{max-width:1000px;margin:auto;padding:28px 18px 64px}h1{font-size:28px;margin:0}h2{font-size:21px;margin:28px 0 8px}
+    a,button{font:inherit}a{color:var(--accent)}button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+    .top{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.muted,.meta{color:var(--mut)}.meta{font-size:13px;margin-bottom:7px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 18px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+    .empty{color:var(--mut);padding:10px 0}.error{color:#b33}
+    @media(prefers-color-scheme:dark){:root{--bg:#151815;--card:#202520;--ink:#ecede7;--mut:#a7afa3;--line:#384038;--accent:#9bceb3}}
+    @media print{.controls{display:none}.card{break-inside:avoid}body{background:#fff;color:#000}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top"><h1>Просроченные задачи, сегодня и завтра</h1><button class="controls" id="refresh">Обновить</button><a class="controls" href="/task-review.html">Полный разбор</a></div>
+    <p id="status" class="muted" role="status">Загружаю задачи…</p>
+    <section><h2>Просроченные <span id="overdue-count"></span></h2><div id="overdue"></div></section>
+    <section><h2>Сегодня <span id="today-count"></span></h2><div id="today"></div></section>
+    <section><h2>Завтра <span id="tomorrow-count"></span></h2><div id="tomorrow"></div></section>
+  </main>
+  <script>
+    const $=id=>document.getElementById(id);
+    function moscowDate(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
+    function addDays(day,n){const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+    function renderGroup(id,tasks,emptyText){
+      const root=$(id);root.replaceChildren();$(id+'-count').textContent='('+tasks.length+')';
+      if(!tasks.length){const p=document.createElement('p');p.className='empty';p.textContent=emptyText;root.append(p);return;}
+      for(const task of tasks){
+        const article=document.createElement('article');article.className='card';
+        const meta=document.createElement('div');meta.className='meta';
+        const date=(task.date||'').split('-').reverse().join('.');
+        meta.textContent=(task.id!=null?'ID '+task.id+' · ':'')+date+(task.fin?' · Финансы':'');
+        const body=document.createElement('div');body.textContent=task.txt||'(Без текста)';
+        article.append(meta,body);
+        if(task.comment){const note=document.createElement('p');note.className='meta';note.textContent='Комментарий: '+task.comment;article.append(note);}
+        root.append(article);
+      }
+    }
+    async function refresh(){
+      $('status').className='muted';$('status').textContent='Загружаю задачи…';
+      try{
+        const response=await fetch('/api/tasks',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);
+        const data=await response.json();if(!Array.isArray(data.tasks))throw Error('В ответе нет списка задач');
+        const day=moscowDate();
+        const tomorrow=addDays(day,1);
+        const open=data.tasks.filter(t=>t&&!t.done&&!t.arch&&!t.archived&&typeof t.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.date));
+        const overdue=open.filter(t=>t.date<day).sort((a,b)=>a.date.localeCompare(b.date));
+        const today=open.filter(t=>t.date===day);
+        const nextDay=open.filter(t=>t.date===tomorrow);
+        renderGroup('overdue',overdue,'Просроченных открытых задач нет.');
+        renderGroup('today',today,'На сегодня открытых задач нет.');
+        renderGroup('tomorrow',nextDay,'На завтра открытых задач нет.');
+        $('status').textContent='Сегодня по Москве: '+day.split('-').reverse().join('.')+' · Завтра: '+tomorrow.split('-').reverse().join('.')+' · Открытые задачи, включая временно скрытые.';
+      }catch(error){$('status').className='error';$('status').textContent='Не удалось загрузить задачи: '+error.message;}
+    }
+    $('refresh').addEventListener('click',refresh);refresh();
+  </script>
+</body>
+</html>
