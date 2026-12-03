@@ -4,6 +4,7 @@
   const $ = id => document.getElementById(id);
   const store = DueTasksStore.create();
   const deadline = document.body.dataset.deadline;
+  const expandDescriptionsByDefault = new URLSearchParams(window.location.search).get('details') === 'all';
   const suggestions = [
     ['1795081983011','Проверить аккредитацию Росэлторга','Результат уже есть в письме от 20 ноября. Осталось сверить его и закрыть карточку.'],
     ['1791394640451','Поздравить Витю','День рождения 24 ноября. Достаточно одного личного сообщения.'],
@@ -81,7 +82,7 @@
     summary.append(el('span','','↗')); detail.append(summary,el('div','task-body',task.txt || ''));
     const previousComments = [...new Set([task.comment,task.cmt,...(Array.isArray(task.cmts) ? task.cmts.map(x => x?.text) : [])].filter(Boolean).map(String))];
     for (const text of previousComments) {const c = el('div','comment');c.append(el('b','','Сохранённый комментарий'),el('p','',text));detail.append(c);}
-    detail.open = descriptions.has(id);
+    detail.open = expandDescriptionsByDefault || descriptions.has(id);
     detail.addEventListener('toggle', () => {if (detail.open) descriptions.add(id); else descriptions.delete(id);});
     article.append(detail);
     const primary = el('div','task-actions');
@@ -145,7 +146,9 @@
         const text=el('div');text.append(el('h3','',group==='overdue'?'Просроченных задач нет':(deadline?'До пятницы открытых задач нет':'На сегодня открытых задач нет')),el('p','',group==='overdue'?'По текущим датам карточек в трекере.':'Запланированные на сегодня задачи здесь появятся после обновления.'));empty.append(text);list.append(empty);
       }
     }
-    filter();setBusy(busy);
+    filter();
+    $('expand').textContent = expandDescriptionsByDefault ? 'Свернуть все описания' : 'Раскрыть все описания';
+    setBusy(busy);
   }
   function filter() {
     const query=$('search').value.trim().toLocaleLowerCase('ru');let count=0;

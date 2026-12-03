@@ -5,6 +5,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
   'use strict';
   const BACKUP_KEY = 'codex-due-tasks-latest-backup';
+  const BACKUP_DB = 'codex-due-tasks-backups';
   const clone = value => JSON.parse(JSON.stringify(value));
   const canonicalComment = task => task.comment ?? task.cmt ?? '';
   function error(code, message) { const e = new Error(message); e.code = code; return e; }
@@ -18,7 +19,7 @@
   }
   function create(options = {}) {
     const fetchFn = options.fetchFn ?? (root.fetch && root.fetch.bind(root));
-    const storage = options.storage ?? root.localStorage;
+    const storage = options.storage;
     const api = options.api ?? '/api/tasks';
     const now = options.now ?? (() => new Date());
     const timeoutMs = options.timeoutMs ?? 15000;
@@ -55,6 +56,41 @@
       const matches = data.tasks.filter(t => t && String(t.id) === String(id));
       if (matches.length !== 1) throw error('conflict', 'Задача отсутствует или ID неоднозначен');
       return matches[0];
+    }
+    function saveBackup(snapshot) {
+      // Keep injectable Web Storage for unit/integration callers. In the page, use
+      // IndexedDB: the complete task snapshot is much larger than localStorage's quota.
+      if (storage !== undefined) {
+        if (!storage || typeof storage.setItem !== 'function') return Promise.reject(new Error('Нет хранилища'));
+        try { storage.setItem(BACKUP_KEY, JSON.stringify(snapshot)); return Promise.resolve(); }
+        catch (cause) { return Promise.reject(cause); }
+      }
+      const indexedDB = root.indexedDB;
+      if (!indexedDB || typeof indexedDB.open !== 'function') {
+        return Promise.reject(new Error('IndexedDB недоступна'));
+      }
+      return new Promise((resolve, reject) => {
+        let request;
+        try { request = indexedDB.open(BACKUP_DB, 1); }
+        catch (cause) { reject(cause); return; }
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains('snapshots')) db.createObjectStore('snapshots');
+        };
+        request.onerror = () => reject(request.error || new Error('Не удалось открыть IndexedDB'));
+        request.onblocked = () => reject(new Error('Хранилище backup заблокировано другой вкладкой'));
+        request.onsuccess = () => {
+          const db = request.result;
+          let tx;
+          try {
+            tx = db.transaction('snapshots', 'readwrite');
+            tx.objectStore('snapshots').put(snapshot, BACKUP_KEY);
+          } catch (cause) { db.close(); reject(cause); return; }
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onerror = () => { const cause = tx.error || new Error('Не удалось записать backup'); db.close(); reject(cause); };
+          tx.onabort = () => { const cause = tx.error || new Error('Запись backup отменена'); db.close(); reject(cause); };
+        };
+      });
     }
     async function mutate(original, request) {
       if (!original || original.id == null || !request || !['keep', 'comment', 'done', 'archive', 'move'].includes(request.action)) throw error('invalid', 'Некорректное действие');
@@ -99,10 +135,8 @@
           from: changes[primary].from, to: changes[primary].to, changes});
         data.rev = latest.rev + 1;
         if (!Number.isFinite(data.rev) || data.rev === latest.rev) throw error('invalid_data', 'Некорректная ревизия');
-        try {
-          if (!storage || typeof storage.setItem !== 'function') throw new Error('Нет хранилища');
-          storage.setItem(BACKUP_KEY, JSON.stringify(latest));
-        } catch (cause) { throw error('backup_failed', 'Резервная копия не сохранена: ' + cause.message); }
+        try { await saveBackup(latest); }
+        catch (cause) { throw error('backup_failed', 'Резервная копия не сохранена: ' + cause.message); }
         let response;
         try {
           response = await timedFetch({method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
