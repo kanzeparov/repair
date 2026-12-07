@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>7 декабря · Задачи и перенос</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7f5;color:#182d28;font:16px/1.5 system-ui,sans-serif}main{max-width:970px;margin:auto;padding:36px 20px 70px}header,.bar,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:clamp(28px,5vw,45px);line-height:1.13;margin:6px 0}h2{font-size:21px;margin:0}p{margin:6px 0}a{color:#145944}.context{margin:24px 0;padding:16px 20px;background:#e4efea;border-left:4px solid #34725f}.bar{margin:24px 0 12px}.bar button[aria-pressed=true]{background:#194f42;color:white}.bar input{max-width:100%}button,input{font:inherit;border:1px solid #acbdb4;border-radius:6px;background:white;color:inherit;padding:7px 10px}button{cursor:pointer}button:disabled{opacity:.55;cursor:default}#status{min-height:1.5em;color:#41584d}article{margin:12px 0;background:white;padding:18px 20px;border:1px solid #d5dfd9;border-radius:10px;overflow-wrap:anywhere}article.priority{border-left:4px solid #b37925}small{color:#506359}summary{cursor:pointer;color:#285d50}.actions{margin-top:12px}.raw{white-space:pre-wrap;max-height:24em;overflow:auto}label{display:inline-flex;align-items:center;gap:6px}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #427c68;outline-offset:2px}@media(max-width:600px){main{padding:20px 12px}.actions{gap:7px}.actions label{flex-wrap:wrap}article{padding:14px}}
+</style>
+<main><header><div><h1>Задачи на 7 декабря</h1><p>Понедельник, 2026 · Москва</p></div><a href="/kalendar.html#tasks-2026-12-07">Календарь дня</a></header>
+<aside class="context"><h2>Профсоюзная, 33 · лот № 22</h2><p>Приём заявок завершился в 15:00 МСК. По календарю заявка № 1167749 принята. Можно сверить её статус на ЭТП. Рассмотрение назначено на 9 декабря в 15:00 МСК.</p></aside>
+<div class="bar" aria-label="Группы задач"><button data-mode="priority">В первую очередь</button><button data-mode="today">На 7 декабря</button><button data-mode="late">Просроченные</button><button id="refresh">Обновить</button></div>
+<p id="status" role="status" aria-live="polite">Загрузка задач…</p><section id="rows" aria-label="Список задач"></section>
+</main><script src="/due-tasks-actions.js"></script><script>
+'use strict';
+const cutoff='2026-12-07';
+const priority=new Map([
+ ['1791478010019',['Сверить поступление за кладовую от Ивана','Сегодня ждёшь 14 000 ₽ за декабрь и январь. Сначала проверь выписку.']],
+ ['1796310060791',['Уточнить направление платежа за кладовую','В этой карточке записан расход 14 000 ₽. Сверь с входящим платежом от Ивана до любого перевода.']],
+ ['1790279740086',['Уточнить у отца, оплачен ли налог','В уведомлении указан срок 1 декабря. Если платёж уже прошёл, достаточно проверить статус.']],
+ ['1795806460377',['Проверить возврат Network School','После письма от 27 ноября прошли указанные пять дней. Проверь поступление во втором банке и, если денег нет, ответь в исходной ветке.']],
+ ['1795806460380',['Проверить рабочие ключи в Multica','Если там хранились действующие ключи, проверь, были ли они заменены.']]
+]);
+const store=DueTasksStore.create(), list=document.querySelector('#rows'), statusLine=document.querySelector('#status');
+const tabs=[...document.querySelectorAll('[data-mode]')];let tasks=[],mode='priority',busy=false,ready=false;
+function node(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+function title(t){const text=String(t.txt||'').replace(/^(?:⏭[^⏭]*?\)\.\s*)+/u,'').trim().split('\n')[0];return text.length>165?text.slice(0,162)+'…':text||'Без названия'}
+function dateLabel(s){return s.split('-').reverse().join('.')}
+function controls(){document.querySelectorAll('button,input').forEach(e=>e.disabled=busy||(!ready&&e.id!=='refresh'))}
+async function move(t,date){
+ if(busy||!ready)return;
+ if(!DueTasksStore.exactDate(date)||date<=cutoff){statusLine.textContent='Выбери дату после 7 декабря.';return}
+ busy=true;controls();statusLine.textContent='Сохраняю новую дату…';
+ try{const result=await store.mutate(t,{action:'move',date});tasks=result.data.tasks;render();statusLine.textContent='Перенесено на '+dateLabel(date)+' · '+(priority.get(String(t.id))?.[0]||title(t))}
+ catch(e){ready=false;statusLine.textContent=e.message+' Нажми «Обновить», чтобы сверить данные.'}
+ finally{busy=false;controls()}
+}
+function row(t){
+ const tip=priority.get(String(t.id)),box=node('article','');if(tip)box.className='priority';
+ box.append(node('small','Дата в трекере · '+dateLabel(t.date)),node('h2',tip?.[0]||title(t)));
+ if(tip)box.append(node('p',tip[1]));
+ const details=node('details','');details.append(node('summary','Исходная карточка'));
+ const comments=[t.comment,t.cmt,...(Array.isArray(t.cmts)?t.cmts.map(c=>c?.text):[])].filter(Boolean);
+ const raw=node('p',[t.txt,...new Set(comments)].join('\n\n'));raw.className='raw';details.append(raw);box.append(details);
+ const actions=node('div','');actions.className='actions';
+ for(const [label,date] of [['На 8 декабря','2026-12-08'],['На 14 декабря','2026-12-14']]){const b=node('button',label);b.onclick=()=>move(t,date);actions.append(b)}
+ const label=node('label','Другая дата'),input=document.createElement('input');input.type='date';input.min='2026-12-08';label.append(input);
+ const save=node('button','Перенести');save.onclick=()=>move(t,input.value);actions.append(label,save);box.append(actions);return box
+}
+function render(){
+ const open=tasks.filter(t=>!t.done&&!t.arch&&!t.archived&&DueTasksStore.exactDate(t.date)&&t.date<=cutoff);
+ const groups={today:open.filter(t=>t.date===cutoff),late:open.filter(t=>t.date<cutoff).sort((a,b)=>a.date.localeCompare(b.date)),priority:[...priority.keys()].map(id=>open.find(t=>String(t.id)===id)).filter(Boolean)};
+ const labels={priority:'В первую очередь',today:'На 7 декабря',late:'Просроченные'};
+ tabs.forEach(b=>{b.textContent=labels[b.dataset.mode]+' · '+groups[b.dataset.mode].length;b.setAttribute('aria-pressed',String(mode===b.dataset.mode))});
+ list.replaceChildren(...groups[mode].map(row));if(!list.children.length)list.append(node('p','В этой группе нет открытых задач.'));controls()
+}
+async function load(){if(busy)return;busy=true;controls();try{tasks=(await store.read()).tasks;ready=true;render();statusLine.textContent='Перенос меняет дату выбранной задачи в трекере.'}catch(e){ready=false;statusLine.textContent='Не удалось прочитать трекер. '+e.message}finally{busy=false;controls()}}
+tabs.forEach(b=>b.onclick=()=>{mode=b.dataset.mode;render()});document.querySelector('#refresh').onclick=load;load();
+</script></html>
