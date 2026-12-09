@@ -4,6 +4,7 @@
   const $ = id => document.getElementById(id);
   const store = DueTasksStore.create();
   const deadline = document.body.dataset.deadline;
+  const vacationStart = '2026-12-17';
   const expandDescriptionsByDefault = new URLSearchParams(window.location.search).get('details') === 'all';
   const suggestions = [
     ['1795081983011','Проверить аккредитацию Росэлторга','Результат уже есть в письме от 20 ноября. Осталось сверить его и закрыть карточку.'],
@@ -89,6 +90,9 @@
     primary.append(actionButton('✓ Сделано','done',task,article),actionButton('Оставить','keep',task,article),actionButton('Неактуально','archive',task,article));
     const moves = el('div','task-actions moves');
     for (const days of [1,2,7,30]) moves.append(actionButton('+' + days + (days === 1 ? ' день' : days === 2 ? ' дня' : ' дней'),'move',task,article,{days}));
+    if (!deadline && moscowDate() <= vacationStart) {
+      moves.append(actionButton('В отпуск · 17 декабря','move',task,article,{date:vacationStart}));
+    }
     moves.append(actionButton('🎲 30–60 дней','move',task,article,{kind:'random'}),actionButton('1 января ' + (Number(moscowDate().slice(0,4))+1),'move',task,article,{kind:'january'}));
     const pick = el('div','date-actions'), dateInput = el('input','date-input');
     dateInput.type = 'date';dateInput.setAttribute('aria-label','Дата переноса задачи');
@@ -178,7 +182,10 @@
     const id=String(task.id), draft=drafts.get(id), original=draft?.original||task;
     const request={action,comment:draft?.value??commentOf(task)};
     if(action==='move') {
-      request.date=extra.kind==='picked'?article.querySelector('.date-input').value:extra.kind==='january'?(Number(moscowDate().slice(0,4))+1)+'-01-01':addDays(extra.kind==='random'?30+Math.floor(Math.random()*31):extra.days);
+      if (extra.date) request.date = extra.date;
+      else if (extra.kind === 'picked') request.date = article.querySelector('.date-input').value;
+      else if (extra.kind === 'january') request.date = (Number(moscowDate().slice(0,4))+1)+'-01-01';
+      else request.date = addDays(extra.kind === 'random' ? 30+Math.floor(Math.random()*31) : extra.days);
       if(!exactDate(request.date)){article.querySelector('.task-status').textContent='Выберите корректную дату переноса';return;}
     }
     const short=cleanTitle(task.txt);setBusy(true);article.querySelector('.task-status').textContent='Сохраняется…';
