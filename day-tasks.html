@@ -49,7 +49,8 @@ details p{margin:8px 0 0;color:var(--mut);font-size:14px;white-space:pre-wrap;wo
 <h1 id="h">Задачи дня</h1>
 <p class="sub" id="sub">Загрузка из трекера…</p>
 <div class="bar">
-  <input type="date" id="day">
+  <input type="date" id="day" aria-label="Начало периода">
+  <label id="endFilter" hidden>По <input type="date" id="endDay"></label>
   <input type="search" id="q" placeholder="Поиск по задачам">
   <button id="hf">Только деньги ₽</button>
   <button id="ov">С просроченными</button>
@@ -72,6 +73,7 @@ const VACATION_DATE='2026-12-17';
 const MON=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 const qs=new URLSearchParams(location.search);
 let DAY=qs.get('d')||ymd(new Date());
+let endDay=qs.get('until')||'';
 let withOver=qs.get('over')!=='0';
 const sel=new Set();
 let onlyFin=false;
@@ -112,6 +114,7 @@ async function move(id,n){
       t.date=newDate;
       (d.log=d.log||[]).push({ts:new Date().toISOString(),k:'move',id:t.id,txt:t.txt.slice(0,70),src:'page'});
     });
+    if(endDay){await load();toast('Перенесено на '+human(newDate));return}
     li.classList.add('gone');
     li.querySelector('.msg').textContent='Перенесено на '+human(newDate);sel.delete(String(id));
     li.querySelectorAll('.act button,.act input,.ck').forEach(b=>b.disabled=true);selUpd();
@@ -140,17 +143,21 @@ function filt(){
 }
 async function load(){
   $('day').value=DAY;
+  $('endFilter').hidden=!endDay;
+  $('endDay').min=DAY;
+  $('endDay').value=endDay;
   try{
     const d=await getAll();
-    const L=d.tasks.filter(x=>!x.done&&!x.archived&&x.date&&(x.date===DAY||(withOver&&x.date<DAY)));
-    L.sort((a,b)=>(a.date<DAY?0:1)-(b.date<DAY?0:1)||(b.fin?1:0)-(a.fin?1:0));
+    const L=d.tasks.filter(x=>!x.done&&!x.arch&&!x.archived&&x.date&&x.date<=(endDay||DAY)&&(withOver||x.date>=DAY));
+    L.sort((a,b)=>(endDay?a.date.localeCompare(b.date):(a.date<DAY?0:1)-(b.date<DAY?0:1))||(b.fin?1:0)-(a.fin?1:0));
     sel.clear();selUpd();$('ov').classList.toggle('on',withOver);
-    $('h').textContent='Задачи на '+human(DAY);
+    $('h').textContent=endDay?'Задачи с '+human(DAY)+' по '+human(endDay)+(withOver?' и просроченные':''):'Задачи на '+human(DAY);
     $('sub').textContent=L.length+' задач, из них '+L.filter(x=>x.fin).length+' про деньги'+(withOver?', просроченных '+L.filter(x=>x.date<DAY).length:'')+'. Перенос считается от выбранного дня (у просроченных) или от даты задачи. Галочки слева: массовый перенос.';
     $('list').innerHTML=L.map((x,i)=>{
       const full=esc((x.txt||'').trim());
+      const dateLabel=x.date<DAY?'<span class="od">'+human(x.date)+'</span>':endDay?'<span class="cnt">'+human(x.date)+'</span>':'';
       return '<li class="t" data-id="'+x.id+'" data-fin="'+(x.fin?1:0)+'" data-q="'+esc((x.txt||'').toLowerCase().slice(0,600))+'">'
-        +'<div class="head"><input type="checkbox" class="ck"><span class="n">'+(i+1)+'</span><span class="tt">'+esc(title(x.txt))+'</span>'+(x.date<DAY?'<span class="od">'+x.date.slice(8)+'.'+x.date.slice(5,7)+'</span>':'')+(x.fin?'<span class="fin">₽</span>':'')+'</div>'
+        +'<div class="head"><input type="checkbox" class="ck"><span class="n">'+(i+1)+'</span><span class="tt">'+esc(title(x.txt))+'</span>'+dateLabel+(x.fin?'<span class="fin">₽</span>':'')+'</div>'
         +'<div class="act">'+STEPS.map(n=>'<button data-n="'+n+'">+'+n+' д</button>').join('')+'<button data-w="6">в сб</button><button data-w="0">в вс</button><button data-vacation>На отпуск · 17 декабря</button><input type="date" class="pd"><button class="ok" data-ok="1">✓ сделано</button></div>'
         +'<div class="msg"></div>'
         +'<details><summary>полностью</summary><p>'+full+'</p></details></li>';
@@ -182,6 +189,7 @@ async function bulk(kind,val){
     d.rev=(d.rev||0)+1;
     const r=await fetch('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
     if(!r.ok)throw new Error('POST '+r.status);
+    if(endDay){await load();toast((kind==='done'?'Отмечено: ':'Перенесено: ')+n);return}
     Object.entries(res).forEach(([id,m])=>{const li=document.querySelector('li[data-id="'+id+'"]');li.classList.add('gone');li.querySelector('.msg').textContent=m;li.querySelectorAll('.act button,.act input,.ck').forEach(b=>{b.disabled=true;if(b.type==='checkbox')b.checked=false})});
     sel.clear();selUpd();cnt();toast((kind==='done'?'Отмечено: ':'Перенесено: ')+n);
   }catch(e){toast('Ошибка: '+e.message)}
@@ -192,12 +200,18 @@ $('bgo').onclick=()=>{const v=$('bdate').value;if(v)bulk('move',v);else toast('�
 $('bok').onclick=()=>bulk('done');
 $('bvacation').onclick=()=>bulk('move',VACATION_DATE);
 $('bclr').onclick=()=>{sel.clear();document.querySelectorAll('.ck').forEach(c=>c.checked=false);selUpd()};
-$('ov').onclick=()=>{withOver=!withOver;load()};
+function applyDates(){
+  qs.set('d',DAY);qs.set('over',withOver?'1':'0');
+  if(endDay)qs.set('until',endDay);else qs.delete('until');
+  history.replaceState(null,'','?'+qs);load();
+}
+$('ov').onclick=()=>{withOver=!withOver;applyDates()};
 $('sa').onclick=()=>{document.querySelectorAll('li.t').forEach(li=>{if(li.style.display==='none'||li.classList.contains('gone'))return;li.querySelector('.ck').checked=true;sel.add(li.dataset.id)});selUpd()};
 $('q').oninput=filt;
 $('hf').onclick=function(){onlyFin=!onlyFin;this.classList.toggle('on',onlyFin);filt()};
 $('rl').onclick=load;
-$('day').onchange=function(){DAY=this.value;load()};
+$('day').onchange=function(){if(this.value){DAY=this.value;if(endDay&&endDay<DAY)endDay=DAY;applyDates()}};
+$('endDay').onchange=function(){if(this.validity.valid){endDay=this.value;applyDates()}};
 load();
 </script>
 </body>
