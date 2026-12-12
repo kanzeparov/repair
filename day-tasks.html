@@ -60,6 +60,7 @@ details p{margin:8px 0 0;color:var(--mut);font-size:14px;white-space:pre-wrap;wo
 <div class="sel" id="selbar"><b id="seln"></b>
   <button data-bn="1">+1 д</button><button data-bn="2">+2 д</button><button data-bn="7">+7 д</button><button data-bn="30">+30 д</button>
   <button data-bw="6">в сб</button><button data-bw="0">в вс</button>
+  <button id="bvacation">На отпуск · 17 декабря</button>
   <input type="date" id="bdate"><button id="bgo">на дату</button>
   <button class="ok" id="bok">✓ сделано</button><button id="bclr">снять выбор</button></div>
 <ol id="list"></ol>
@@ -67,6 +68,7 @@ details p{margin:8px 0 0;color:var(--mut);font-size:14px;white-space:pre-wrap;wo
 <div class="toast" id="toast"></div>
 <script>
 const STEPS=[1,2,7,15,30,60];
+const VACATION_DATE='2026-12-17';
 const MON=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 const qs=new URLSearchParams(location.search);
 let DAY=qs.get('d')||ymd(new Date());
@@ -149,13 +151,16 @@ async function load(){
       const full=esc((x.txt||'').trim());
       return '<li class="t" data-id="'+x.id+'" data-fin="'+(x.fin?1:0)+'" data-q="'+esc((x.txt||'').toLowerCase().slice(0,600))+'">'
         +'<div class="head"><input type="checkbox" class="ck"><span class="n">'+(i+1)+'</span><span class="tt">'+esc(title(x.txt))+'</span>'+(x.date<DAY?'<span class="od">'+x.date.slice(8)+'.'+x.date.slice(5,7)+'</span>':'')+(x.fin?'<span class="fin">₽</span>':'')+'</div>'
-        +'<div class="act">'+STEPS.map(n=>'<button data-n="'+n+'">+'+n+' д</button>').join('')+'<button data-w="6">в сб</button><button data-w="0">в вс</button><input type="date" class="pd"><button class="ok" data-ok="1">✓ сделано</button></div>'
+        +'<div class="act">'+STEPS.map(n=>'<button data-n="'+n+'">+'+n+' д</button>').join('')+'<button data-w="6">в сб</button><button data-w="0">в вс</button><button data-vacation>На отпуск · 17 декабря</button><input type="date" class="pd"><button class="ok" data-ok="1">✓ сделано</button></div>'
         +'<div class="msg"></div>'
         +'<details><summary>полностью</summary><p>'+full+'</p></details></li>';
     }).join('');
     document.querySelectorAll('li.t').forEach(li=>{
       const id=li.dataset.id;
-      li.querySelectorAll('.act button').forEach(b=>b.onclick=()=>b.dataset.ok?done(id):b.dataset.w?move(id,nextWd(+b.dataset.w)):move(id,+b.dataset.n));
+      li.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>move(id,+b.dataset.n));
+      li.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>move(id,nextWd(+b.dataset.w)));
+      li.querySelector('[data-vacation]').onclick=()=>move(id,VACATION_DATE);
+      li.querySelector('[data-ok]').onclick=()=>done(id);
       li.querySelector('.pd').onchange=function(){if(this.value)move(id,this.value)};
       li.querySelector('.ck').onchange=function(){this.checked?sel.add(id):sel.delete(id);selUpd()};
     });
@@ -185,6 +190,7 @@ document.querySelectorAll('[data-bn]').forEach(b=>b.onclick=()=>bulk('move',+b.d
 document.querySelectorAll('[data-bw]').forEach(b=>b.onclick=()=>bulk('move',nextWd(+b.dataset.bw)));
 $('bgo').onclick=()=>{const v=$('bdate').value;if(v)bulk('move',v);else toast('Выберите дату')};
 $('bok').onclick=()=>bulk('done');
+$('bvacation').onclick=()=>bulk('move',VACATION_DATE);
 $('bclr').onclick=()=>{sel.clear();document.querySelectorAll('.ck').forEach(c=>c.checked=false);selUpd()};
 $('ov').onclick=()=>{withOver=!withOver;load()};
 $('sa').onclick=()=>{document.querySelectorAll('li.t').forEach(li=>{if(li.style.display==='none'||li.classList.contains('gone'))return;li.querySelector('.ck').checked=true;sel.add(li.dataset.id)});selUpd()};
