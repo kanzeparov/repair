@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Календарь до конца года</title>
+<title>Календарь · ноябрь 2026 — март 2027</title>
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mut:#777;--line:#e2e0da;--we:#faf3ee;--today:#2f6fed;
 --trip:#e8f0ff;--tripb:#2f6fed;--med:#e9f7ee;--medb:#1f9d55;--work:#fff4e0;--workb:#d98a00;--off:#f3e8ff;--offb:#8b5cf6;--study:#eef2f6;--studyb:#64748b;--dr:#ffe9ec;--drb:#d6336c;--dl:#fdecea;--dlb:#c0392b}
@@ -25,9 +25,9 @@ h2{margin:22px 0 8px;font-size:18px}
 @media(max-width:700px){.d{min-height:64px;padding:3px}.e{font-size:10px;padding:1px 3px}.n{font-size:11px}}
 .from-note{background:#f4efff;border-left:5px solid #8464d4;padding:8px}.in-notes{background:#fff7e5;border-left:5px solid #ce8a16;padding:8px}.origin{font-weight:600;font-size:12px}.bar{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}.bar button{font:inherit;cursor:pointer;padding:6px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--ink)}.body{white-space:pre-wrap;overflow-wrap:anywhere}.task-item{margin:12px 0!important;padding:8px;border-bottom:1px solid var(--line)}.note{font-size:12px;margin-top:8px;color:var(--mut)}@media(prefers-color-scheme:dark){.from-note{background:#30263f}.in-notes{background:#392f1b}}
 </style></head><body><main>
-<h1>Ноябрь 2026 — февраль 2027</h1>
+<h1>Ноябрь 2026 — март 2027</h1>
 <p class="sub">Походы, поездки, работа и выходные. Обновлено 15.12.2026. В поездке 16–23 декабря сначала указано московское время, затем местное. Курсив = требует уточнения. Задачи загружаются из трекера при открытии страницы. Java и frontend: в будущем — план; за прошедшие дни — только подтверждённые тобой занятия.</p>
-<div class="leg"><span class="e med">врачи</span><span class="e trip">поездки</span><span class="e work">работа</span><span class="e off">выходные и отпуск</span><span class="e study">учёба</span><span class="e dr">ДР с подарком</span><span class="e drl">ДР, поздравить</span><span class="e dl">сроки</span><span class="e java pc">💻 Устройство компьютера 1 ч, с 20.12</span></div>
+<div class="leg"><span class="e med">врачи</span><span class="e trip">поездки</span><span class="e work">работа</span><span class="e off">выходные и отпуск</span><span class="e study">учёба</span><span class="e dr">ДР с подарком</span><span class="e drl">ДР, поздравить</span><span class="e dl">сроки</span><span class="e java pc">💻 Nand2Tetris · 1 ч ежедневно с 18.12</span></div>
 <p>🟣 Из заметок · 🟠 Связано с заметками. Перенос — от сегодняшней даты по Москве. Изменения задач общие с трекером; события календаря имеют отдельные даты.</p><p><a href="/task-review.html">Разобрать задачи: просроченные, сегодня и без даты</a></p>
 <div id="cal"></div>
 <div class="list"><b>Требует уточнения</b><ul>
@@ -187,11 +187,98 @@ for(const [first,last] of [['2026-11-02','2026-12-16'],['2026-12-20','2026-12-31
   (EV[k]=EV[k]||[]).unshift(['java planned','☕ План: Java '+java],['java fe planned','🎨 План: Frontend '+front]);
  }
 }
-// Отдельный ранее назначенный курс по устройству компьютера остаётся планом.
-for(let d=new Date('2026-12-20T12:00');d<=new Date('2026-12-31T12:00');d.setDate(d.getDate()+1)){
- const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
- (EV[k]=EV[k]||[]).unshift(['java pc','💻 План: устройство компьютера 1 ч']);
-}
+// Nand2Tetris. Отдельный час в день, старт 18.12.2026. Пройденное не отмечаем автоматически.
+const nandDays=[
+ "NAND → NOT в Java и HDL",
+ "And и Or через NAND, проверка четырёх пар в Java",
+ "Xor и таблица истинности",
+ "Mux и DMux, выбор ветки через ?:",
+ "Not16, And16 и Or16, маска 0xffff",
+ "Mux16, Or8Way и Mux4Way16",
+ "Mux8Way16, DMux4Way, DMux8Way и все 15 тестов",
+ "Числа со знаком и границы short",
+ "HalfAdder и перенос",
+ "FullAdder для трёх входов",
+ "Add16 и Inc16",
+ "ALU, обнуление и инверсия входов",
+ "Сложение, AND и инверсия выхода, ALU-basic.tst",
+ "Флаги zr, ng и ALU.tst",
+ "Такт и DFF, трассировка состояния",
+ "3/a/Bit и удержание значения",
+ "Register и 16 разрядов",
+ "RAM8 и выбор адреса",
+ "RAM64, старшие и младшие биты",
+ "3/b/ RAM512, RAM4K и RAM16K",
+ "3/a/PC, приоритеты reset, load и inc",
+ "Регистры A, D и память M",
+ "C-инструкции и условный переход",
+ "Цикл на Java и его перевод в Hack",
+ "Mult.asm, тесты с нулём и единицей",
+ "Карта экрана и клавиатуры",
+ "Fill.asm, заполнение и очистка",
+ "Проверка в CPUEmulator и разбор цикла",
+ "Схема пути данных и управляющие биты",
+ "Memory.hdl, RAM, экран и клавиатура",
+ "CPU, декодирование A и C",
+ "Регистры и подключение ALU",
+ "Переходы и PC, CPU.tst",
+ "Computer.hdl и ComputerAdd",
+ "ComputerMax, ComputerRect и разбор ошибок",
+ "Java NIO, строки, пробелы и комментарии",
+ "A-инструкции и 16-битный вывод",
+ "Разбор dest, comp и jump",
+ "Таблицы кодов, сравнение Add",
+ "Метки и первый проход",
+ "Переменные и второй проход, Max",
+ "Побитовое сравнение Rect и Pong",
+ "Стек и парсер команд VM",
+ "push constant и SimpleAdd",
+ "add, sub, neg, and, or, not",
+ "eq, gt, lt и StackTest",
+ "local, argument, this, that, temp",
+ "PointerTest и StaticTest",
+ "BasicTest и проверка всех программ главы",
+ "label, goto и BasicLoop",
+ "if-goto и FibonacciSeries",
+ "function, локальные переменные",
+ "call и сохранение кадра",
+ "return и SimpleFunction",
+ "Инициализация и NestedCall",
+ "FibonacciElement и StaticsTest",
+ "Скомпилировать копию HelloWorld",
+ "Разобрать Square и выбрать мини-проект",
+ "Спроектировать поля и методы",
+ "Написать конструктор и отрисовку",
+ "Обработать клавиши и границы",
+ "Обновление экрана и освобождение памяти",
+ "Проверить приложение в VMEmulator",
+ "Категории токенов и курсор",
+ "Строки и комментарии",
+ "Токены в XML, сравнение с образцами",
+ "Класс и объявления подпрограмм",
+ "Операторы let, do, return, if, while",
+ "Выражения, термы и вызовы",
+ "Сравнить XML для Square и ArrayTest",
+ "Таблицы класса и подпрограммы",
+ "VMWriter и Seven",
+ "Ветвления и ConvertToBin",
+ "Вызовы, методы и конструкторы",
+ "Строки и Average",
+ "Массивы и ComplexArrays",
+ "Сборка Square и Pong",
+ "Math и арифметические тесты",
+ "Memory, выделение и освобождение памяти",
+ "Array и String",
+ "Screen и рисование",
+ "Output и шрифт",
+ "Keyboard и Sys",
+ "Сборка, проверка приложения и итоги главы 13"
+];
+nandDays.forEach((topic,i)=>{
+ const k=new Date(Date.UTC(2026,11,18+i)).toISOString().slice(0,10);
+ if(k<studyPlanAfter)return;
+ (EV[k]=EV[k]||[]).unshift(['java pc planned','💻 План: Nand2Tetris · 1 ч · Гл. '+(1+Math.floor(i/7))+' · '+topic]);
+});
 EV['2026-11-03']=(EV['2026-11-03']||[]).concat((EV['2026-11-02']||[]).filter(e=>!/^java/.test(e[0])));delete EV['2026-11-02'];
 
 EV['2026-11-04']=EV['2026-11-04'].concat((EV['2026-11-03']||[]).filter(e=>!/^java/.test(e[0])));delete EV['2026-11-03'];
@@ -202,7 +289,7 @@ const WD=['пн','вт','ср','чт','пт','сб','вс'],MN=['Январь','
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=moscowDate();const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 let h='';
-[[2026,10],[2026,11],[2027,0],[2027,1]].forEach(([Y,m])=>{
+[[2026,10],[2026,11],[2027,0],[2027,1],[2027,2]].forEach(([Y,m])=>{
   const first=new Date(Y,m,1),days=new Date(Y,m+1,0).getDate(),pad=(first.getDay()+6)%7;
   h+='<h2>'+MN[m]+' '+Y+'</h2><div class="grid">'+WD.map(w=>'<div class="hd">'+w+'</div>').join('');
   for(let k=0;k<pad;k++)h+='<div class="d empty"></div>';
@@ -215,7 +302,7 @@ let h='';
   h+='</div>';
 });
 document.getElementById('cal').innerHTML=h;
-function removeExpiredStudyPlans(){const day=moscowDate();document.querySelectorAll('.d > .e.java.planned').forEach(el=>{if(el.parentElement.dataset.date<=day)el.remove();});}
+function removeExpiredStudyPlans(){const day=moscowDate();document.querySelectorAll('.d > .e.java.planned').forEach(el=>{const k=el.parentElement.dataset.date;if(k<day||(k===day&&!el.classList.contains('pc')))el.remove();});}
 setInterval(removeExpiredStudyPlans,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)removeExpiredStudyPlans();});
 

@@ -21,7 +21,10 @@ button:hover{border-color:var(--acc)}
 button.on{border-color:var(--acc);color:var(--acc)}
 ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 li.t{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;transition:opacity .25s}
-li.gone{opacity:.35}
+li.gone{color:var(--mut)}
+li.gone .tt{text-decoration:line-through}
+li.gone .act{display:none}
+li.gone .msg{color:var(--ok);font-weight:600}
 .head{display:flex;gap:10px;align-items:flex-start}
 .n{color:var(--mut);font-variant-numeric:tabular-nums;min-width:26px;padding-top:1px}
 .tt{flex:1;word-break:break-word}
@@ -62,6 +65,7 @@ details p{margin:8px 0 0;color:var(--mut);font-size:14px;white-space:pre-wrap;wo
   <button data-bn="1">+1 д</button><button data-bn="2">+2 д</button><button data-bn="7">+7 д</button><button data-bn="30">+30 д</button>
   <button data-bw="6">в сб</button><button data-bw="0">в вс</button>
   <button id="bvacation">На отпуск · 17 декабря</button>
+  <button id="brandom" title="Для каждой выбранной задачи выбирается случайный день с 18.12.2026 по 10.01.2027 включительно">🎲 18 дек — 10 янв</button>
   <input type="date" id="bdate"><button id="bgo">на дату</button>
   <button class="ok" id="bok">✓ сделано</button><button id="bclr">снять выбор</button></div>
 <ol id="list"></ol>
@@ -70,6 +74,16 @@ details p{margin:8px 0 0;color:var(--mut);font-size:14px;white-space:pre-wrap;wo
 <script>
 const STEPS=[1,2,7,15,30,60];
 const VACATION_DATE='2026-12-17';
+const RANDOM_DATE=Symbol('random-date');
+const randomDays=[];
+for(let day='2026-12-18';day<='2027-01-10';day=addDays(day,1))randomDays.push(day);
+function moveDate(old,step){
+  if(step===RANDOM_DATE){
+    const choices=randomDays.filter(day=>day!==old);
+    return choices[Math.floor(Math.random()*choices.length)];
+  }
+  return typeof step==='string'?step:addDays(old<DAY?DAY:old,step);
+}
 const MON=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 const qs=new URLSearchParams(location.search);
 const expandDetails=qs.get('details')==='all';
@@ -134,28 +148,42 @@ async function move(id,n){
   try{
     let newDate;
     const changed=await mutate(id,(t,d)=>{
-      const old=t.date||DAY; newDate=typeof n==='string'?n:addDays(old<DAY?DAY:old,n);
+      const old=t.date||DAY; newDate=moveDate(old,n);
       if(old===newDate)return false;
       const o=old.slice(8)+'.'+old.slice(5,7), nn=newDate.slice(8)+'.'+newDate.slice(5,7);
-      t.txt='⏭ '+o+' → '+nn+' (страница задач дня'+(typeof n==='string'?', на дату':', +'+n+' д')+'). '+t.txt;
+      t.txt='⏭ '+o+' → '+nn+' (страница задач дня'+(n===RANDOM_DATE?', случайная дата':typeof n==='string'?', на дату':', +'+n+' д')+'). '+t.txt;
       t.date=newDate;
       (d.log=d.log||[]).push({ts:new Date().toISOString(),k:'move',id:t.id,from:old,to:newDate,txt:t.txt.slice(0,70),src:'page'});
     });
     if(!changed){toast('Задача уже на эту дату');return}
-    if(endDay||(withOver&&newDate<DAY)){await load()}else{li.remove();sel.delete(String(id));selUpd();cnt()}
+    if(endDay||(withOver&&newDate<DAY)){await load()}else{li.remove();sel.delete(String(id));selUpd();cnt(true)}
     toast('Перенесено на '+human(newDate));
   }catch(e){toast('Ошибка: '+e.message)}
 }
+function showDone(li){
+  li.classList.add('gone');
+  li.querySelector('.msg').textContent='✓ Сделано';
+  li.querySelectorAll('.act button,.act input,.ck').forEach(b=>{b.disabled=true;if(b.type==='checkbox')b.checked=false});
+}
+function finishRows(ids){
+  for(const li of document.querySelectorAll('#list li.t')){
+    if(!ids.has(li.dataset.id))continue;
+    sel.delete(li.dataset.id);
+    showDone(li);
+    $('list').append(li);
+  }
+  selUpd();cnt(true);
+}
 async function done(id){
-  const li=document.querySelector('li[data-id="'+id+'"]');
   try{
     await mutate(id,(t,d)=>{t.done=true;(d.log=d.log||[]).push({ts:new Date().toISOString(),k:'done',id:t.id,txt:(t.txt||'').slice(0,70),src:'page'})});
-    li.classList.add('gone');li.querySelector('.msg').textContent='Сделано';
-    sel.delete(String(id));li.querySelectorAll('.act button,.act input,.ck').forEach(b=>b.disabled=true);selUpd();toast('Отмечено выполненным');cnt();
+    finishRows(new Set([String(id)]));
+    toast('Отмечено выполненным');
   }catch(e){toast('Ошибка: '+e.message)}
 }
-function cnt(){
+function cnt(renumber=false){
   const all=[...document.querySelectorAll('li.t')];
+  if(renumber)all.forEach((li,i)=>{li.querySelector('.n').textContent=i+1});
   const left=all.filter(e=>!e.classList.contains('gone')&&e.style.display!=='none').length;
   $('cnt').textContent='Осталось '+left+' из '+all.length;
 }
@@ -174,8 +202,8 @@ async function load(){
   try{
     const d=await getAll();
     const histories=movesByTask(d.log);
-    const L=d.tasks.filter(x=>!x.done&&!x.arch&&!x.archived&&x.date&&x.date<=(endDay||DAY)&&(withOver||x.date>=DAY));
-    L.sort((a,b)=>(endDay?a.date.localeCompare(b.date):(a.date<DAY?0:1)-(b.date<DAY?0:1))||(b.fin?1:0)-(a.fin?1:0));
+    const L=d.tasks.filter(x=>!x.arch&&!x.archived&&x.date&&x.date<=(endDay||DAY)&&(x.date>=DAY||(withOver&&!x.done)));
+    L.sort((a,b)=>Number(!!a.done)-Number(!!b.done)||(endDay?a.date.localeCompare(b.date):(a.date<DAY?0:1)-(b.date<DAY?0:1))||(b.fin?1:0)-(a.fin?1:0));
     sel.clear();selUpd();$('ov').classList.toggle('on',withOver);
     $('h').textContent=endDay?'Задачи с '+human(DAY)+' по '+human(endDay)+(withOver?' и просроченные':''):'Задачи на '+human(DAY);
     $('sub').textContent=L.length+' задач, из них '+L.filter(x=>x.fin).length+' про деньги'+(withOver?', просроченных '+L.filter(x=>x.date<DAY).length:'')+'. Перенос считается от выбранного дня (у просроченных) или от даты задачи. Галочки слева: массовый перенос.';
@@ -187,16 +215,18 @@ async function load(){
       const dateLabel=x.date<DAY?'<span class="od">'+human(x.date)+'</span>':endDay?'<span class="cnt">'+human(x.date)+'</span>':'';
       return '<li class="t" data-id="'+x.id+'" data-fin="'+(x.fin?1:0)+'" data-q="'+esc((x.txt||'').toLowerCase().slice(0,600))+'">'
         +'<div class="head"><input type="checkbox" class="ck"><span class="n">'+(i+1)+'</span><span class="tt">'+esc(title(x.txt))+'</span>'+dateLabel+(x.fin?'<span class="fin">₽</span>':'')+'</div>'
-        +'<div class="act">'+STEPS.map(n=>'<button data-n="'+n+'">+'+n+' д</button>').join('')+'<button data-w="6">в сб</button><button data-w="0">в вс</button><button data-vacation>На отпуск · 17 декабря</button><input type="date" class="pd"><button class="ok" data-ok="1">✓ сделано</button></div>'
+        +'<div class="act">'+STEPS.map(n=>'<button data-n="'+n+'">+'+n+' д</button>').join('')+'<button data-w="6">в сб</button><button data-w="0">в вс</button><button data-vacation>На отпуск · 17 декабря</button><button data-random title="Случайная дата с 18.12.2026 по 10.01.2027 включительно">🎲 18 дек — 10 янв</button><input type="date" class="pd"><button class="ok" data-ok="1">✓ сделано</button></div>'
         +'<div class="msg"></div>'
         +'<details'+(expandDetails?' open':'')+'><summary>Подробнее · переносов по журналу: '+history.length+(auto?' (из них авто: '+auto+')':'')+'</summary><p>'+full+'</p>'
         +(comment?'<p><b>Комментарий</b>\n'+esc(comment)+'</p>':'')+movementDetails(history)+'</details></li>';
     }).join('');
-    document.querySelectorAll('li.t').forEach(li=>{
+    document.querySelectorAll('li.t').forEach((li,i)=>{
+      if(L[i].done){showDone(li);return}
       const id=li.dataset.id;
       li.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>move(id,+b.dataset.n));
       li.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>move(id,nextWd(+b.dataset.w)));
       li.querySelector('[data-vacation]').onclick=()=>move(id,VACATION_DATE);
+      li.querySelector('[data-random]').onclick=()=>move(id,RANDOM_DATE);
       li.querySelector('[data-ok]').onclick=()=>done(id);
       li.querySelector('.pd').onchange=function(){if(this.value)move(id,this.value)};
       li.querySelector('.ck').onchange=function(){this.checked?sel.add(id):sel.delete(id);selUpd()};
@@ -209,27 +239,28 @@ function selUpd(){$('selbar').classList.toggle('show',sel.size>0);$('seln').text
 async function bulk(kind,val){
   const ids=[...sel];if(!ids.length)return;
   try{
-    const d=await getAll();d.log=d.log||[];let n=0;const res={};
+    const d=await getAll();d.log=d.log||[];let n=0;const completed=new Set();
     ids.forEach(id=>{const t=d.tasks.find(x=>String(x.id)===String(id));if(!t)return;
-      if(kind==='done'){t.done=true;d.log.push({ts:new Date().toISOString(),k:'done',id:t.id,txt:(t.txt||'').slice(0,70),src:'page'});res[id]='Сделано'}
-      else{const old=t.date||DAY;const nd=typeof val==='string'?val:addDays(old<DAY?DAY:old,val);
+      if(kind==='done'){t.done=true;d.log.push({ts:new Date().toISOString(),k:'done',id:t.id,txt:(t.txt||'').slice(0,70),src:'page'});completed.add(id)}
+      else{const old=t.date||DAY;const nd=moveDate(old,val);
         if(old===nd)return;
-        t.txt='⏭ '+old.slice(8)+'.'+old.slice(5,7)+' → '+nd.slice(8)+'.'+nd.slice(5,7)+' (страница задач дня, массово). '+t.txt;t.date=nd;
-        d.log.push({ts:new Date().toISOString(),k:'move',id:t.id,from:old,to:nd,txt:t.txt.slice(0,70),src:'page'});res[id]='Перенесено на '+human(nd)}
+        t.txt='⏭ '+old.slice(8)+'.'+old.slice(5,7)+' → '+nd.slice(8)+'.'+nd.slice(5,7)+' (страница задач дня, массово'+(val===RANDOM_DATE?', случайная дата':'')+'). '+t.txt;t.date=nd;
+        d.log.push({ts:new Date().toISOString(),k:'move',id:t.id,from:old,to:nd,txt:t.txt.slice(0,70),src:'page'})}
       n++});
     if(!n){toast('Задачи уже на эту дату');return}
     d.rev=(d.rev||0)+1;
     const r=await fetch('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
     if(!r.ok)throw new Error('POST '+r.status);
-    if(endDay||kind==='move'){await load();toast((kind==='done'?'Отмечено: ':'Перенесено: ')+n);return}
-    Object.entries(res).forEach(([id,m])=>{const li=document.querySelector('li[data-id="'+id+'"]');li.classList.add('gone');li.querySelector('.msg').textContent=m;li.querySelectorAll('.act button,.act input,.ck').forEach(b=>{b.disabled=true;if(b.type==='checkbox')b.checked=false})});
-    sel.clear();selUpd();cnt();toast((kind==='done'?'Отмечено: ':'Перенесено: ')+n);
+    if(kind==='done')finishRows(completed);
+    else await load();
+    toast((kind==='done'?'Отмечено: ':'Перенесено: ')+n);
   }catch(e){toast('Ошибка: '+e.message)}
 }
 document.querySelectorAll('[data-bn]').forEach(b=>b.onclick=()=>bulk('move',+b.dataset.bn));
 document.querySelectorAll('[data-bw]').forEach(b=>b.onclick=()=>bulk('move',nextWd(+b.dataset.bw)));
 $('bgo').onclick=()=>{const v=$('bdate').value;if(v)bulk('move',v);else toast('Выберите дату')};
 $('bok').onclick=()=>bulk('done');
+$('brandom').onclick=()=>bulk('move',RANDOM_DATE);
 $('bvacation').onclick=()=>bulk('move',VACATION_DATE);
 $('bclr').onclick=()=>{sel.clear();document.querySelectorAll('.ck').forEach(c=>c.checked=false);selUpd()};
 function applyDates(){
