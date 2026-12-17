@@ -68,6 +68,7 @@
   #togglePaid.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .note{margin-top:16px;color:var(--muted);font-size:11.5px;max-width:80ch}
 </style>
+<link rel="stylesheet" href="bank-fees.css?v=20261217-days">
 </head>
 <body>
 <div class="wrap">
@@ -86,9 +87,11 @@
     <div style="color:var(--accent)">Итог янв.27<b id="kEnd">—</b></div>
     <div>Ипотека-2<b id="kMort" style="font-size:11px">—</b></div>
   </div>
+  <details id="service-costs" hidden></details>
   <div id="feed"></div>
   <p class="note">Правка суммы на дневной карточке меняет итог статьи в периоде (и в таблице — автоматически). ✓ — оплата: сумма карточки СПИСЫВАЕТСЯ из плана (ячейка периода в таблице уменьшается), карточка скрывается. Вернуть — «👁 Оплаченные» и снять ✓ (сумма вернётся в план). Балансы дней/недель/месяцев показывают остаток к оплате. Карточку можно перетащить на другой день (drag&drop на заголовок дня или на соседнюю карточку) — перенос запоминается. Разбиение: ежедневно — еда; такси — 3 поездки равномерно; ресты — 2 раза в период; раз в период (середина) — бады, здоровье, расходники; остальное — в дату периода.</p>
 </div>
+<script src="bank-fees.js?v=20261217-days"></script>
 <script>
 const COLS=['1.07','16.07','1.08','16.08','1.09','15.09','1.10','16.10','1.11','16.11','1.12','16.12','31.12','янв.27'];
 const z=()=>Array(14).fill(0);
@@ -255,6 +258,7 @@ function kpis(){
   const pn=document.getElementById('paidN'); if(pn) pn.textContent=paidN;
 }
 function render(){
+  window.renderBankFees?.(data);
   expand();
   let h='', lastYM='', lastWK='';
   DAYS.forEach(d=>{

@@ -18,7 +18,99 @@
     const q = d.units?.[r+'_'+c], rub = d.rows[r][c];
     return {rub, q, amount:q ? fmt(q.v)+' '+(symbols[q.u] || q.u) : fmt(rub)+' ₽'};
   }
+  // Сверка с приложениями только поясняет план. Остатки и тарифы не участвуют в расчёте.
+  const services = document.getElementById('service-costs');
+  let snapshot, plan;
+  // Календарные даты без часового пояса устройства, включая смену месяца и года.
+  const shortDate = iso => iso.split('-').reverse().join('.');
+  function datesForServices() {
+    return (snapshot.schedule || []).flatMap(item => item.dates.map(due => {
+      const date = new Date(due + 'T00:00:00Z');
+      date.setUTCDate(date.getUTCDate() - 1);
+      const check = date.toISOString().slice(0, 10);
+      const amount = item.key ? charge(plan, item.key)?.amount : item.detail;
+      return {...item, due, check, amount};
+    })).filter(e => e.amount).sort((a,b) => a.due.localeCompare(b.due));
+  }
+  function dayNotes(events) {
+    const row = document.querySelector('#dayTable .sc-days');
+    if (!row) return;
+    row.hidden = true;
+    row.querySelectorAll('[data-service-day]').forEach(cell => {
+      const date = cell.dataset.serviceDay;
+      cell.replaceChildren();
+      for (const event of events) {
+        if (event.check === date) node(cell,'div','Проверить · ' + event.service,'sc-check');
+        if (event.due === date) {
+          const note = node(cell,'div',event.service + ' · ' + event.kind + ' · ' + event.amount);
+          note.title = 'Контрольная дата. Дополнительного расхода нет.';
+        }
+      }
+      if (cell.childElementCount) row.hidden = false;
+    });
+  }
+  window.renderServiceDays = () => {
+    if (snapshot && plan) dayNotes(datesForServices());
+  };
+  function renderServices() {
+    if (!services || !plan || !snapshot) return;
+    const rows = snapshot.items.map(item => {
+      const cost = item.key && charge(plan, item.key);
+      let reserve = item.reserve || 'Требует проверки';
+      if (item.key) {
+        reserve = cost ? cost.amount : 'Нет суммы в плане';
+        if (cost?.q && item.annual) {
+          reserve += ' в год · ' + fmt(cost.q.v / 12) + ' ' + symbols[cost.q.u] + ' в месяц для резерва';
+        }
+      }
+      return {...item, reserve};
+    });
+    const events = datesForServices();
+    const state = JSON.stringify([snapshot.asOf, rows, events]);
+    if (services._rendered === state) return;
+    services._rendered = state;
+    services.hidden = false;
+    services.replaceChildren();
+    const summary = node(services,'summary','Связь, интернет и подписки · ' + snapshot.asOf);
+    node(summary,'span','Проверка баланса за день до списания','sc-badge');
+    node(services,'p',snapshot.rule,'sc-rule');
+    const dates = node(services,'ol',null,'sc-dates');
+    for (const e of events) {
+      const line = node(dates,'li');
+      node(line,'time','Проверить ' + shortDate(e.check),'sc-check').dateTime = e.check;
+      node(line,'time',(e.dateLabel || 'Списание') + ' ' + shortDate(e.due)).dateTime = e.due;
+      const label = node(line,'div',e.service);
+      node(label,'small',e.kind);
+      node(line,'b',e.amount);
+    }
+    dayNotes(events);
+    node(services,'p',snapshot.note);
+    const list = node(services,'div',null,'sc-list');
+    for (const item of rows) {
+      const card = node(list,'article');
+      node(card,'h3',item.name);
+      node(card,'strong',item.fee);
+      node(card,'p',item.note);
+      node(card,'small','План · ' + item.reserve);
+    }
+  }
+  if (services) {
+    const expand = () => { if (location.hash === '#service-costs') services.open = true; };
+    expand();
+    window.addEventListener('hashchange', expand);
+    fetch('service-costs.local.json',{cache:'no-store'}).then(r => {
+      if (!r.ok) throw Error('Нет локальной сверки');
+      return r.json();
+    }).then(data => { snapshot = data; renderServices(); }).catch(() => {
+      services.hidden = false;
+      node(services,'summary','Связь и интернет · локальная сверка недоступна');
+    });
+  }
   window.renderBankFees = d => {
+    if (d?.bankFees && d?.labels && d?.rows) {
+      plan = d;
+      renderServices();
+    }
     const el = document.getElementById('bank-fees');
     if (!el) return;
     const info = d?.bankFees;
@@ -60,7 +152,7 @@
     for (const p of payments) {
       const line = node(list,'div',null,'bf-line');
       const label = node(line,'div',p.name);
-      node(label,'small',p.note);
+      node(label,'small',p.key.startsWith('Связь:') ? 'Резерв на связь. Тариф см. в сверке ниже.' : p.note);
       node(line,'b',p.cost.amount);
     }
   };

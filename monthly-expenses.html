@@ -11,7 +11,7 @@
 @media(max-width:850px){.kpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.row{grid-template-columns:minmax(145px,1fr) 90px 80px}.bar{display:none}}
 @media(max-width:520px){body{padding:14px 9px 40px}.kpis{grid-template-columns:1fr}.row{grid-template-columns:1fr auto}.row .num:last-child{display:none}.charge{grid-template-columns:46px 1fr}.charge b{grid-column:2}.head h1{font-size:22px}}
 </style>
-<link rel="stylesheet" href="bank-fees.css?v=20261217">
+<link rel="stylesheet" href="bank-fees.css?v=20261217-days">
 </head>
 <body><main class="page">
   <nav class="nav"><a href="plan.html">← Финансовый план</a><a href="/">Главная</a></nav>
@@ -23,7 +23,8 @@
     <div class="kpi crit"><small>Мелкие операции ≤500 ₽</small><b>≈ 21 800 ₽</b></div>
   </section>
   <section id="bank-fees" aria-label="Банковские комиссии" hidden></section>
-  <script src="bank-fees.js?v=20261217-monthly" defer data-load-plan></script>
+  <details id="service-costs" hidden open></details>
+  <script src="bank-fees.js?v=20261217-days" defer data-load-plan></script>
   <div class="grid">
     <section class="panel"><div class="panel-title">Категории: факт и месячный лимит</div>
       <div class="row"><div class="name"><b>Продукты · ВкусВилл</b><small>123 394 ₽ за 3 мес. · 145 покупок · средний чек 851 ₽</small></div><div class="bar"><i style="width:100%"></i></div><div class="num">41 100 ₽<small>факт/мес.</small></div><div class="num">42 000 ₽<small>лимит</small></div></div>
@@ -36,19 +37,17 @@
       <div class="row"><div class="name"><b>Бытовые расходники</b><small>Не включать одежду, здоровье и технику</small></div><div class="bar"><i style="width:5%"></i></div><div class="num">2 000 ₽<small>план/мес.</small></div><div class="num">2 000 ₽<small>лимит</small></div></div>
     </section>
     <section class="panel"><div class="panel-title">Календарь обязательных списаний</div>
-      <div class="charge"><time>1-е</time><span>Казахстанский номер</span><b>1 000 ₸</b></div>
       <div class="charge"><time>2-е</time><span>Claude</span><b>$228 · окт. $120</b></div>
       <div class="charge"><time>10-е</time><span>FSCapture</span><b>$32</b></div>
       <div class="charge"><time>13-е</time><span>Adobe</span><b>$11</b></div>
       <div class="charge"><time>16-е</time><span>SberPrime №1</span><b>399 ₽</b></div>
       <div class="charge"><time>19-е</time><span>Premier</span><b>99 ₽</b></div>
-      <div class="charge"><time>20-е</time><span>Резерв на t2 РФ</span><b>605 ₽</b></div>
       <div class="charge"><time>23-е</time><span>SberPrime №2</span><b>399 ₽</b></div>
       <div class="charge"><time>26-е</time><span>ChatGPT Pro</span><b>54 990 ₸</b></div>
       <div class="charge"><time>26-е</time><span>YouTube Premium</span><b>£20</b></div>
       <div class="charge"><time>27-е</time><span>Райффайзен Подписка</span><b>299 ₽</b></div>
       <div class="charge"><time>ежемес.</time><span>ЖКХ + две кладовые</span><b>≈7 255 ₽</b></div>
-      <div class="charge"><time>резерв</time><span>t2 Mixx + Google One</span><b>≈683 ₽/мес.</b></div>
+      <div class="charge"><time>связь</time><span>Тарифы и резерв на Google One</span><a href="#service-costs">Сверка ↑</a></div>
     </section>
   </div>
   <aside class="note"><b>Важно:</b> 21 800 ₽ мелких операций уже находятся внутри продуктов, такси, кафе и маркетплейсов — это контрольный показатель, а не дополнительная строка. В базовые 160 тыс. ₽ не входят Батуми/Китай, подарки, лечение, одежда, страховка, налоги и разовые покупки.</aside>

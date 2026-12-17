@@ -13,6 +13,7 @@ tasks_repo/
 portfolio.json
 .debank
 facts.json
+service-costs.local.json
 stocks.json
 plan-crisis-*.json
 plan-снимок-*.json

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>📅 Основной план: покупка студии за 7,2 млн</title>
+<title>Основной финансовый план · июль 2026 — декабрь 2027</title>
 <style>
   :root {
     --paper:#FAFAF6; --card:#FFFFFF; --ink:#22261F; --muted:#6C7367;
@@ -170,7 +170,7 @@
   .history-item strong{font:600 12px var(--mono);white-space:nowrap}
   @media(max-width:620px){.history-item{grid-template-columns:1fr auto}.history-item time{grid-column:1/-1}}
 </style>
-<link rel="stylesheet" href="bank-fees.css?v=20261217">
+<link rel="stylesheet" href="bank-fees.css?v=20261217-days">
 </head>
 <body>
   <details style="margin:0 0 12px">
@@ -249,6 +249,7 @@
   </div>
 
   <section id="bank-fees" aria-label="Банковские комиссии" hidden></section>
+  <details id="service-costs" hidden></details>
   <section class="monthly" aria-labelledby="monthlyTitle" hidden>
     <div class="monthly-head">
       <div><h2 id="monthlyTitle">Ежемесячные траты — конкретный базовый месяц</h2>
@@ -278,14 +279,12 @@
         <div class="charge-row"><time>13-е</time><span>Adobe</span><b>$11</b></div>
         <div class="charge-row"><time>16-е</time><span>SberPrime №1</span><b>399 ₽</b></div>
         <div class="charge-row"><time>19-е</time><span>Premier</span><b>99 ₽</b></div>
-        <div class="charge-row"><time>20-е</time><span>Резерв на t2 РФ</span><b>605 ₽</b></div>
         <div class="charge-row"><time>23-е</time><span>SberPrime №2</span><b>399 ₽</b></div>
         <div class="charge-row"><time>26-е</time><span>ChatGPT Pro</span><b>54 990 ₸</b></div>
         <div class="charge-row"><time>26-е</time><span>YouTube Premium</span><b>£20</b></div>
         <div class="charge-row"><time>27-е</time><span>Райффайзен Подписка</span><b>299 ₽</b></div>
-        <div class="charge-row"><time>1-е</time><span>Казахстанский номер</span><b>1 000 ₸</b></div>
         <div class="charge-row"><time>ежемес.</time><span>ЖКХ + две кладовые</span><b>≈7 255 ₽</b></div>
-        <div class="charge-row"><time>резерв</time><span>t2 Mixx + Google One</span><b>≈683 ₽/мес.</b></div>
+        <div class="charge-row"><time>связь</time><span>Тарифы и резерв на Google One</span><a href="#service-costs">Сверка ↑</a></div>
       </div>
     </div>
     <div class="monthly-foot"><b>Важно:</b> 21 800 ₽ мелких операций уже находятся внутри продуктов, такси, кафе и маркетплейсов — это контрольный показатель, а не дополнительная строка расхода. В базовые 160 тыс. ₽ также не входят Батуми/Китай, подарки, лечение, одежда, страховка, налоги и разовые покупки.</div>
@@ -325,7 +324,7 @@
   «Разница» — нарастающий остаток: старт + доходы − расходы. ПВ за объект 2 млн — строка 01.09; доплата за объект — ячейка 31.12 (правь под цену лота). KPI «Ипотека-2» показывает, какой второй ипотекой закрывается минус года, и её платёж. «Не продаю»: продажа/гашения/покупка убраны, возвращены платежи по кредитам (~75к/мес), минималки ТКФ и ипотека 38к — долги при этом никуда не деваются. Выбор сценария сбрасывает ручные правки ячеек. Финальные −3 млн в плане = остаток второй ипотеки после декабрьского ЧДП, поэтому отрицательная «Разница» на 31.12 — это по замыслу.
   Данные живут в localStorage этого браузера; «Сброс» возвращает план 05.07. Крупные сценарные развилки (стратегии А/Б/В/Г, Монте-Карло) — в «Финкалькуляторе», а это — рабочая помесячная таблица.</p>
 
-<script src="bank-fees.js?v=20261217-monthly"></script>
+<script src="bank-fees.js?v=20261217-days"></script>
 <script src="engine.js?v=20261217-gel"></script>
 <script>
 // Движок вынесен в отдельный файл. Если он не загрузился (сервер перезапускался в этот
@@ -1578,6 +1577,9 @@ function renderDays(){
   h+='<tr class="tips"><td class="lbl">💡 как сэкономить</td>'
     + dates.map((x,i)=>{ const t=dayTip(x,i); return `<td class="tip">${t||''}</td>`; }).join('')
     + '<td></td></tr>';
+  h+='<tr class="sc-days" hidden><td>Связь и подписки</td>'
+    + dates.map(x=>`<td data-service-day="${dkey(x)}"></td>`).join('')
+    + '<td></td></tr>';
   const inc=Array(len).fill(0), exp=Array(len).fill(0);
   const fxInc=Array(len).fill(0), fxExp=Array(len).fill(0);   // валютные — отдельно
   ord.forEach(ri=>{
@@ -1625,6 +1627,7 @@ function renderDays(){
     + `<td class="${runs[len-1]<0?'neg':''}">${F(runs[len-1])}</td></tr>`;
   const t=document.getElementById('dayTable');
   t.innerHTML=h;
+  window.renderServiceDays?.();
   t.querySelectorAll('input[data-r]').forEach(inp=>{
     inp.addEventListener('focus',e=>e.target.select());
     inp.addEventListener('input',e=>{

@@ -14,6 +14,30 @@
 #bank-fees .bf-line {display:flex;justify-content:space-between;gap:8px;border-top:1px dashed var(--line);padding-top:6px}
 #bank-fees .bf-line b {font:600 12px/1.45 var(--mono);white-space:nowrap}
 #bank-fees .bf-line small {display:block;margin:0}
+#service-costs {margin:0 0 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;font:13px/1.45 var(--sans)}
+#service-costs summary {padding:11px 15px;font-weight:600;cursor:pointer;color:var(--accent)}
+#service-costs .sc-badge {display:inline-block;margin-left:12px;font-size:12px;color:var(--ink)}
+#service-costs .sc-rule {font-weight:600}
+#service-costs .sc-dates {padding:0;margin:0 15px 12px;list-style:none}
+#service-costs .sc-dates li {display:grid;align-items:center;grid-template-columns:160px 183px 1fr auto;gap:4px 14px;padding:8px 0;border-top:1px solid var(--line)}
+#service-costs .sc-dates time,#service-costs .sc-dates b {font:600 12px/1.45 var(--mono)}
+#service-costs .sc-dates small {display:block}
+#service-costs .sc-check,#dayTable .sc-check {color:var(--accent);font-weight:600}
+#dayTable .sc-days td {vertical-align:top;text-align:left;font-size:11px}
+#dayTable .sc-days td div {max-width:115px;white-space:normal;overflow-wrap:anywhere}
+#dayTable .sc-days td div+div {border-top:1px solid var(--line);margin-top:3px;padding-top:3px}
+@media(max-width:760px){
+ #service-costs .sc-dates li {grid-template-columns:1fr 1fr;gap:4px 8px;align-items:start}
+ #service-costs .sc-dates li :is(b,time:last-of-type) {text-align:right}
+ #service-costs .sc-badge {display:block;margin:4px 0 0}
+}
+#service-costs .sc-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:12px 20px;padding:0 15px 14px}
+#service-costs article {border-top:1px solid var(--line);padding-top:10px}
+#service-costs h3 {margin:0 0 3px;font:600 13px/1.4 var(--sans)}
+#service-costs strong {color:var(--accent);font:600 13px/1.4 var(--mono)}
+#service-costs p {margin:4px 0;font-size:12px}
+#service-costs > p {margin:0 15px 12px}
+#service-costs small {color:var(--muted);font-size:12px}
 @media(max-width:900px){
  #bank-fees .bf-items {grid-template-columns:1fr}
  #bank-fees article+article {border-left:0;border-top:1px solid var(--line)}
