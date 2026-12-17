@@ -40,9 +40,12 @@
       const card = node(deck,'article'), main = node(card,'div',null,'bf-main');
       node(main,'b',item.name);
       const cost = item.cost;
-      const value = cost ? cost.amount+' / год' : item.key ? 'Нет суммы в плане' : item.status;
+      const monthly = item.period === 'month';
+      const value = cost ? cost.amount+(monthly ? ' / месяц' : ' / год') : item.key ? 'Нет суммы в плане' : item.status;
       node(main,'strong',value,item.pending || (item.key && !cost) ? 'bf-pending' : '');
-      if (cost?.q?.u === 'gel' && item.monthly > 0) {
+      if (monthly && cost?.q?.u === 'gel') {
+        node(card,'p','≈ '+fmt(cost.rub)+' ₽ в месяц · '+fmt(cost.q.v*12)+' ₾ за 12 месяцев');
+      } else if (cost?.q?.u === 'gel' && item.monthly > 0) {
         const saved = item.monthly*12-cost.q.v;
         const benefit = saved > 0 ? ' · экономия '+fmt(saved)+' ₾ в год' : '';
         node(card,'p','≈ '+fmt(cost.rub)+' ₽ в год · '+fmt(cost.q.v/12)+' ₾ в месяц'+benefit);
