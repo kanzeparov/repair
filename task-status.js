@@ -32,6 +32,19 @@ const TaskStatus = (() => {
     badge.textContent = red ? 'Не сделано' : 'Несрочно';
     host.prepend(badge);
   }
-  return {today,visible,flexible,missed,canMove,mark};
+  // Обновляем оставленную открытой страницу после фонового переноса.
+  function onNewDay(ready, refresh) {
+    let previous = today();
+    const check = () => {
+      const current = today();
+      if (document.hidden || current === previous || !ready()) return;
+      if (msk.format(Date.now()-120000) !== current) return;
+      previous = current;
+      refresh(current);
+    };
+    setInterval(check, 60000);
+    document.addEventListener('visibilitychange', check);
+  }
+  return {today,visible,flexible,missed,canMove,mark,onNewDay};
 })();
 if (typeof module !== 'undefined') module.exports = TaskStatus;

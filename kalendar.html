@@ -24,7 +24,10 @@ h2{margin:22px 0 8px;font-size:18px}
 .list li{margin:3px 0}details{margin:6px 0}summary{cursor:pointer}.d details{font-size:11px}.d details ul{padding-left:14px;max-height:360px;overflow:auto;overflow-wrap:anywhere}.list button{padding:6px 12px}.warn{color:var(--drb)}
 @media(max-width:700px){.d{min-height:64px;padding:3px}.e{font-size:10px;padding:1px 3px}.n{font-size:11px}}
 .from-note{background:#f4efff;border-left:5px solid #8464d4;padding:8px}.in-notes{background:#fff7e5;border-left:5px solid #ce8a16;padding:8px}.origin{font-weight:600;font-size:12px}.bar{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}.bar button{font:inherit;cursor:pointer;padding:6px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--ink)}.body{white-space:pre-wrap;overflow-wrap:anywhere}.task-item{margin:12px 0!important;padding:8px;border-bottom:1px solid var(--line)}.note{font-size:12px;margin-top:8px;color:var(--mut)}@media(prefers-color-scheme:dark){.from-note{background:#30263f}.in-notes{background:#392f1b}}
-</style></head><body><main>
+</style>
+<link rel="stylesheet" href="task-status.css">
+<script src="task-status.js"></script>
+</head><body><main>
 <h1>Ноябрь 2026 — март 2027</h1>
 <p class="sub">Походы, поездки, работа и выходные. Обновлено 15.12.2026. В поездке 16–23 декабря сначала указано московское время, затем местное. Курсив = требует уточнения. Задачи загружаются из трекера при открытии страницы. Java и frontend: в будущем — план; за прошедшие дни — только подтверждённые тобой занятия.</p>
 <div class="leg"><span class="e med">врачи</span><span class="e trip">поездки</span><span class="e work">работа</span><span class="e off">выходные и отпуск</span><span class="e study">учёба</span><span class="e dr">ДР с подарком</span><span class="e drl">ДР, поздравить</span><span class="e dl">сроки</span><span class="e java pc">💻 Nand2Tetris · 1 ч ежедневно с 18.12</span></div>
@@ -320,7 +323,11 @@ async function loadCalendarTasks(){
   const payload=await response.json();
   if(!Array.isArray(payload.tasks)) throw new Error('Нет списка задач');
   const current=moscowDate();
-  const tasks=payload.tasks.filter(t=>!t.done&&!t.arch&&!t.archived);rebuildNoteIndex(payload.tasks);decorateNotes(payload.tasks);
+  const tasks=payload.tasks.filter(t=>!t.done&&TaskStatus.visible(t,current));rebuildNoteIndex(payload.tasks);decorateNotes(payload.tasks);
+  document.querySelectorAll('.d[data-date]').forEach(cell=>{
+   cell.classList.remove('task-missed');
+   cell.classList.toggle('today',cell.dataset.date===current);
+  });
   document.querySelectorAll('[id^="tasks-"]').forEach(el=>el.replaceChildren());
   const groups=new Map();
   for(const task of tasks){const key=task.date||'Без даты';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(task);}
@@ -328,19 +335,34 @@ async function loadCalendarTasks(){
   function listing(title,items){
    const details=document.createElement('details'),summary=document.createElement('summary');
    summary.textContent=title+' · '+items.length;details.append(summary);
+   const missed=items.filter(t=>TaskStatus.missed(t,current)).length;
+   if(missed){
+    const count=document.createElement('span');
+    count.className='task-missed-count';count.textContent='Не сделано · '+missed;
+    summary.append(count);
+   }
    const ul=document.createElement('ul');
-   for(const task of items){const li=document.createElement('li');li.className='task-item';li.id='task-'+task.id;markNoteOrigin(li,task);appendDescription(li,task.txt);appendInsight(li,task);addActions(li,task);ul.append(li);}
+   for(const task of items){
+    const li=document.createElement('li');li.className='task-item';li.id='task-'+task.id;
+    markNoteOrigin(li,task);appendDescription(li,task.txt);appendInsight(li,task);addActions(li,task);
+    TaskStatus.mark(li,task,current);ul.append(li);
+   }
    details.append(ul);return details;
   }
   for(const [day,items] of [...groups].sort(([a],[b])=>a.localeCompare(b))){
    const target=document.getElementById('tasks-'+day);
-   if(target)target.append(listing('Задачи',items));
+   if(target){
+    target.parentElement.classList.toggle('task-missed',items.some(t=>TaskStatus.missed(t,current)));
+    target.append(listing('Задачи',items));
+   }
    else other.append(listing(day,items));
   }
   status.textContent='Открытых задач: '+tasks.length+' · Просроченных: '+tasks.filter(t=>t.date&&t.date<current).length+' · Сегодня: '+tasks.filter(t=>t.date===current).length+'. На датах календаря — раскрывающиеся списки; ниже — без даты и вне показанного периода. Обновлено '+new Date().toLocaleTimeString('ru-RU');
  }catch(error){status.textContent='Не удалось обновить задачи: '+error.message+'. Откройте календарь через localhost:8765 и нажмите «Обновить задачи».';}
 }
 document.getElementById('reload-tasks').addEventListener('click',loadCalendarTasks);
+document.addEventListener('input',e=>{if(e.target.matches('textarea'))e.target.dataset.editing='1'});
+TaskStatus.onNewDay(()=>!busy&&!document.querySelector('textarea[data-editing],textarea:focus'),loadCalendarTasks);
 loadCalendarTasks();
 
 </script></body></html>

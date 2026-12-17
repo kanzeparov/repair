@@ -46,6 +46,8 @@ details p{margin:8px 0 0;color:var(--mut);font-size:14px;white-space:pre-wrap;wo
 .toast.show{opacity:1}
 @media (max-width:520px){.act,.msg,details{margin-left:0}}
 </style>
+<link rel="stylesheet" href="task-status.css">
+<script src="task-status.js"></script>
 </head>
 <body>
 <main>
@@ -87,7 +89,7 @@ function moveDate(old,step){
 const MON=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 const qs=new URLSearchParams(location.search);
 const expandDetails=qs.get('details')==='all';
-let DAY=qs.get('d')||ymd(new Date());
+let DAY=qs.get('d')||TaskStatus.today();
 let endDay=qs.get('until')||'';
 let withOver=qs.get('over')!=='0';
 const sel=new Set();
@@ -161,9 +163,42 @@ async function move(id,n){
   }catch(e){toast('Ошибка: '+e.message)}
 }
 function showDone(li){
+  li.classList.remove('task-missed');
+  li.querySelector('.task-state')?.remove();
   li.classList.add('gone');
   li.querySelector('.msg').textContent='✓ Сделано';
   li.querySelectorAll('.act button,.act input,.ck').forEach(b=>{b.disabled=true;if(b.type==='checkbox')b.checked=false});
+}
+function bindPriority(li,task){
+  const button=document.createElement('button');
+  const update=t=>{
+    const flexible=TaskStatus.flexible(t);
+    button.textContent=flexible?'Снять пометку':'Несрочно';
+    button.title=flexible?'Оставлять задачу на назначенной дате':'Переносить на следующий день, если задача не выполнена';
+    button.setAttribute('aria-pressed',String(flexible));
+    button.classList.toggle('on',flexible);
+    TaskStatus.mark(li,t,TaskStatus.today(),li.querySelector('.tt'));
+  };
+  update(task);
+  if(task.urgent===true)return;
+  li.querySelector('.act .ok').before(button);
+  button.onclick=async()=>{
+    const optional=button.getAttribute('aria-pressed')!=='true';
+    button.disabled=true;
+    try{
+      const result=await mutate(task.id,(t,d)=>{
+        if(t.done||t.urgent===true||!TaskStatus.visible(t,TaskStatus.today())||t.date!==task.date)
+          throw Error('Задача изменилась. Обновите список');
+        if(TaskStatus.flexible(t)===optional)return false;
+        (d.log=d.log||[]).push({ts:new Date().toISOString(),k:'edit',id:t.id,field:'optional',from:t.optional??null,to:optional,src:'page'});
+        t.optional=optional;
+      });
+      if(!result){await load();return}
+      update(result);
+      toast(optional?'Несрочно · включён автоперенос':'Автоперенос выключен');
+    }catch(e){toast('Ошибка: '+e.message)}
+    finally{button.disabled=false}
+  };
 }
 function finishRows(ids){
   for(const li of document.querySelectorAll('#list li.t')){
@@ -202,7 +237,8 @@ async function load(){
   try{
     const d=await getAll();
     const histories=movesByTask(d.log);
-    const L=d.tasks.filter(x=>!x.arch&&!x.archived&&x.date&&x.date<=(endDay||DAY)&&(x.date>=DAY||(withOver&&!x.done)));
+    const current=TaskStatus.today();
+    const L=d.tasks.filter(x=>TaskStatus.visible(x,current)&&x.date&&x.date<=(endDay||DAY)&&(x.date>=DAY||(withOver&&!x.done)));
     L.sort((a,b)=>Number(!!a.done)-Number(!!b.done)||(endDay?a.date.localeCompare(b.date):(a.date<DAY?0:1)-(b.date<DAY?0:1))||(b.fin?1:0)-(a.fin?1:0));
     sel.clear();selUpd();$('ov').classList.toggle('on',withOver);
     $('h').textContent=endDay?'Задачи с '+human(DAY)+' по '+human(endDay)+(withOver?' и просроченные':''):'Задачи на '+human(DAY);
@@ -222,6 +258,7 @@ async function load(){
     }).join('');
     document.querySelectorAll('li.t').forEach((li,i)=>{
       if(L[i].done){showDone(li);return}
+      bindPriority(li,L[i]);
       const id=li.dataset.id;
       li.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>move(id,+b.dataset.n));
       li.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>move(id,nextWd(+b.dataset.w)));
@@ -275,6 +312,10 @@ $('hf').onclick=function(){onlyFin=!onlyFin;this.classList.toggle('on',onlyFin);
 $('rl').onclick=load;
 $('day').onchange=function(){if(this.value){DAY=this.value;if(endDay&&endDay<DAY)endDay=DAY;applyDates()}};
 $('endDay').onchange=function(){if(this.validity.valid){endDay=this.value;applyDates()}};
+TaskStatus.onNewDay(
+  ()=>!sel.size&&!document.querySelector('li.t:not(.gone) .act button:disabled,input:focus'),
+  current=>{if(!qs.has('d')&&!endDay)DAY=current;load()}
+);
 load();
 </script>
 </body>
