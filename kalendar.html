@@ -20,6 +20,28 @@ h2{margin:22px 0 8px;font-size:18px}
 .work{background:var(--work);border-color:var(--workb)}.off{background:var(--off);border-color:var(--offb)}
 .study{background:var(--study);border-color:var(--studyb)}.java{background:transparent;border-color:color-mix(in srgb,#e76f00 35%,transparent);border-left-width:2px;font-weight:400;font-size:10.5px;color:var(--mut);opacity:.75;padding:1px 4px;margin-top:2px}.java.fe{border-color:color-mix(in srgb,#0ea5e9 35%,transparent)}.java.pc{border-color:color-mix(in srgb,#16a34a 35%,transparent)}.java.brk{opacity:.5;text-decoration:line-through}.dl{background:var(--dl);border-color:var(--dlb)}.drl{background:transparent;border-color:var(--drb)}.dr{background:var(--dr);border-color:var(--drb)}
 .q{opacity:.75;font-style:italic}
+.book-page{margin:5px 0;contain:inline-size;text-align:center}
+.book-thumb{position:relative;display:block;width:100%;height:112px;padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--study);color:var(--ink);cursor:zoom-in}
+.book-thumb img{height:100%;max-width:100%;display:block;margin:auto;object-fit:contain;border-radius:2px;box-shadow:0 1px 4px #0003}
+.book-thumb svg{position:absolute;right:3px;bottom:3px;background:var(--card);border-radius:50%;padding:3px;width:22px;height:22px}
+.book-link{display:inline-block;padding:4px 0;color:var(--ink);text-underline-offset:3px;text-decoration-color:var(--offb);font-weight:550}
+.book-page .book-link{font-size:11px;overflow-wrap:anywhere}
+.book-thumb:hover,.book-thumb:focus-visible{border-color:var(--offb)}
+.book-link:hover{text-decoration-thickness:2px}
+#book-view{border:1px solid var(--line);border-radius:14px;padding:0;width:min(680px,96vw);height:94vh;height:94dvh;max-width:96vw;max-height:96%;background:var(--card);color:var(--ink)}
+#book-view[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#book-view::backdrop{background:#10131bd1}
+body:has(#book-view[open]){overflow:hidden}
+.book-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px}
+#book-date{font-size:16px;margin:0}
+.book-bar button{font:inherit;color:inherit;min-width:40px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.book-bar button:not(:disabled):hover{background:var(--study)}
+.book-bar button:disabled{opacity:.35;cursor:default}
+.book-bar button.book-arrow{font-size:24px;line-height:1}
+#book-scan{overflow:auto;overscroll-behavior:contain;background:var(--study);text-align:center}
+#book-scan img{display:block;width:100%;height:100%;object-fit:contain;cursor:zoom-in}
+#book-scan.zoomed img{width:auto;height:auto;max-width:none;cursor:zoom-out}
+@media(max-width:700px){.book-thumb{height:90px}.book-page .book-link{font-size:10px}.book-bar{padding:6px 8px;gap:4px}#book-date{font-size:14px}}
 .list{margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .list li{margin:3px 0}details{margin:6px 0}summary{cursor:pointer}.d details{font-size:11px}.d details ul{padding-left:14px;max-height:360px;overflow:auto;overflow-wrap:anywhere}.list button{padding:6px 12px}.warn{color:var(--drb)}
 @media(max-width:700px){.d{min-height:64px;padding:3px}.e{font-size:10px;padding:1px 3px}.n{font-size:11px}}
@@ -33,6 +55,19 @@ h2{margin:22px 0 8px;font-size:18px}
 <div class="leg"><span class="e med">врачи</span><span class="e trip">поездки</span><span class="e work">работа</span><span class="e off">выходные и отпуск</span><span class="e study">учёба</span><span class="e dr">ДР с подарком</span><span class="e drl">ДР, поздравить</span><span class="e dl">сроки</span><span class="e java pc">💻 Nand2Tetris · 1 ч ежедневно с 18.12</span></div>
 <p>🟣 Из заметок · 🟠 Связано с заметками. Перенос — от сегодняшней даты по Москве. Изменения задач общие с трекером; события календаря имеют отдельные даты.</p><p><a href="/task-review.html">Разобрать задачи: просроченные, сегодня и без даты</a></p>
 <div id="cal"></div>
+<dialog id="book-view" aria-labelledby="book-date">
+  <div class="book-bar">
+    <h2 id="book-date" aria-live="polite"></h2>
+    <button type="button" id="book-zoom" aria-controls="book-scan" aria-pressed="false">Увеличить</button>
+    <button type="button" id="book-close" class="book-arrow" aria-label="Закрыть" autofocus>×</button>
+  </div>
+  <div id="book-scan"><img alt=""></div>
+  <div class="book-bar">
+    <button type="button" class="book-arrow" id="book-prev" aria-label="Предыдущая страница">‹</button>
+    <a class="book-link" id="book-text" referrerpolicy="no-referrer">Расшифровка</a>
+    <button type="button" class="book-arrow" id="book-next" aria-label="Следующая страница">›</button>
+  </div>
+</dialog>
 <div class="list"><b>Требует уточнения</b><ul>
 <li>Борис: ДР16.11, поздравлен. Празднование21.11 19:00–01:00, Бауманская20с7 (сообщение18 от18.11). Подарок10000₽ есть в задачах.</li>
 <li>18 ноября: название, время и место конференции не указаны.</li>
@@ -312,6 +347,75 @@ let h='';
   h+='</div>';
 });
 document.getElementById('cal').innerHTML=h;
+// Листы тетрадки доступны только в локальном календаре. Даты не зависят от часового пояса устройства.
+function showNotebookPages(){
+  if(!['127.0.0.1','localhost'].includes(location.hostname))return;
+  const viewer=document.getElementById('book-view'),scan=document.getElementById('book-scan');
+  const photo=scan.querySelector('img'),zoom=document.getElementById('book-zoom');
+  const prev=document.getElementById('book-prev'),next=document.getElementById('book-next');
+  const format=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',timeZone:'UTC'});
+  const pages=[];
+  let current=0;
+  function setZoom(on,x=0.5,y=0.5){
+    scan.classList.toggle('zoomed',on);
+    zoom.setAttribute('aria-pressed',String(on));
+    zoom.textContent=on?'Вписать':'Увеличить';
+    scan.scrollLeft=on?x*photo.clientWidth-scan.clientWidth/2:0;
+    scan.scrollTop=on?y*photo.clientHeight-scan.clientHeight/2:0;
+  }
+  function openPage(index){
+    const page=pages[index];
+    if(!page)return;
+    current=index;
+    setZoom(false);
+    document.getElementById('book-date').textContent=page.label;
+    document.getElementById('book-text').href=page.href;
+    photo.src=page.src;
+    photo.alt='Тетрадка за '+page.label;
+    prev.disabled=index===0;
+    next.disabled=index===pages.length-1;
+    if(!viewer.open)viewer.showModal();
+  }
+  for(let i=0;i<25;i++){
+    const date=new Date(Date.UTC(2026,11,17+i)),key=date.toISOString().slice(0,10);
+    const cell=document.querySelector('.d[data-date="'+key+'"]');
+    if(!cell)continue;
+    const id='d'+String(i+1).padStart(2,'0'),label=format.format(date);
+    const href='http://127.0.0.1:18725/notebook.html#'+id,src='notebook.local/'+id+'.jpg';
+    const index=pages.push({label,href,src})-1;
+    const box=document.createElement('div');
+    box.className='book-page';
+    box.innerHTML=`<button type="button" class="book-thumb" aria-label="Увеличить страницу тетрадки за ${label}" aria-haspopup="dialog">
+      <img alt="" loading="lazy" decoding="async">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M10 7v6M7 10h6"/></svg>
+    </button><a class="book-link" href="${href}" aria-label="Расшифровка за ${label}" referrerpolicy="no-referrer">Расшифровка</a>`;
+    const thumb=box.querySelector('img'),button=box.querySelector('button');
+    thumb.onerror=()=>button.remove();
+    thumb.src=src;
+    button.onclick=()=>openPage(index);
+    cell.querySelector('.n').after(box);
+  }
+  prev.onclick=()=>openPage(current-1);
+  next.onclick=()=>openPage(current+1);
+  document.getElementById('book-close').onclick=()=>viewer.close();
+  viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close()});
+  viewer.addEventListener('keydown',e=>{
+    if(e.altKey||e.metaKey||e.ctrlKey||scan.classList.contains('zoomed'))return;
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+      e.preventDefault();
+      openPage(current+(e.key==='ArrowLeft'?-1:1));
+    }
+  });
+  zoom.onclick=()=>setZoom(!scan.classList.contains('zoomed'));
+  photo.onclick=e=>{
+    const r=photo.getBoundingClientRect();
+    const scale=Math.min(r.width/photo.naturalWidth,r.height/photo.naturalHeight);
+    setZoom(!scan.classList.contains('zoomed'),
+      .5+(e.clientX-r.left-r.width/2)/(photo.naturalWidth*scale),
+      .5+(e.clientY-r.top-r.height/2)/(photo.naturalHeight*scale));
+  };
+}
+showNotebookPages();
 function removeExpiredStudyPlans(){const day=moscowDate();document.querySelectorAll('.d > .e.java.planned').forEach(el=>{const k=el.parentElement.dataset.date;if(k<day||(k===day&&!el.classList.contains('pc')))el.remove();});}
 setInterval(removeExpiredStudyPlans,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)removeExpiredStudyPlans();});

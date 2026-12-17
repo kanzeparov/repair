@@ -54,12 +54,15 @@
     border-radius:8px;padding:8px 11px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.15);
     display:none;z-index:5;min-width:140px}
 </style>
+<link rel="stylesheet" href="bank-review.css?v=20261217-time">
+<script defer src="bank-review.js?v=20261217-time"></script>
 </head>
 <body>
 <div class="viz-root">
 <div class="wrap">
   <h1>📊 Аналитика — доходы и траты</h1>
-  <div class="sub">Факт из выписок Райффайзен (текущий + зарплатный) и Яндекс Банка от 21.07.2026 · план из plan.json (живые данные)</div>
+  <div class="sub">Архивный срез по выпискам Райффайзен (текущий + зарплатный) и Яндекс Банка от 21.07.2026 · план из plan.json (живые данные)</div>
+<div id="bank-review" data-view="small" aria-label="Сверка банков" hidden></div>
   <div class="bar-nav">
     <a href="plan.html">📅 Финплан</a>
     <a href="cards.html">🗂 Карточки</a>
@@ -97,17 +100,20 @@
   </div>
 
   <div class="card">
-    <h2>Траектория плана до января 2027</h2>
-    <div class="csub">Остаток на конец каждого периода из plan.json — обновляется вместе с планом. Красная точка — минимум</div>
+    <h2>Прогноз по Райффайзену до конца 2027 года</h2>
+    <div class="csub">Рублёвый остаток по плану с учётом процентов и покупки недостающей валюты. Красная точка отмечает минимум.</div>
     <div class="plot"><svg id="planChart" width="940" height="300" role="img"
       aria-label="Плановый остаток по периодам"></svg></div>
   </div>
 </div>
 <div class="tip" id="tip"></div>
 </div>
+<script src="engine.js?v=20261217-banks3"></script>
 <script>
 const F=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(Math.round(n));
 const css=v=>getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(v).trim();
+let data;
+const PLAN=[];
 const NS='http://www.w3.org/2000/svg';
 function el(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const tip=document.getElementById('tip');
@@ -139,7 +145,7 @@ const CATS=[
 })();
 
 // ---- Чарт 2: доход vs lifestyle по месяцам ----
-const MONTHS=[
+const HISTORICAL_MONTHS=[
  {m:'Май', inc:380885, exp:199083, note:''},
  {m:'Июнь', inc:365941, exp:135369, note:''},
  {m:'Июль', inc:416500, exp:219000, note:' (прогноз)'}
@@ -156,8 +162,8 @@ const MONTHS=[
     tx.textContent=t/1000+(t?' т':''); svg.appendChild(tx);
   });
   svg.appendChild(el('line',{x1:padL,x2:W-10,y1:y(0),y2:y(0),stroke:cBase}));
-  const groupW=(W-padL-20)/MONTHS.length, bw=54, gap=2;
-  MONTHS.forEach((d,i)=>{
+  const groupW=(W-padL-20)/HISTORICAL_MONTHS.length, bw=54, gap=2;
+  HISTORICAL_MONTHS.forEach((d,i)=>{
     const x0=padL+i*groupW+groupW/2-bw-gap;
     const g=el('g',{'data-i':i});
     [['inc',cInc,x0],['exp',cExp,x0+bw+2*gap]].forEach(([k,col,x])=>{
@@ -174,7 +180,7 @@ const MONTHS=[
   });
   svg.addEventListener('mousemove',e=>{
     const g=e.target.closest('g[data-i]'); if(!g){tip.style.display='none';return;}
-    const d=MONTHS[+g.dataset.i];
+    const d=HISTORICAL_MONTHS[+g.dataset.i];
     showTip(e,`<div style="color:var(--ink-2)">${d.m}${d.note}</div>
       <div>Доход: <b>${F(d.inc)} ₽</b></div><div>Траты: <b>${F(d.exp)} ₽</b></div>
       <div style="border-top:1px solid var(--grid);margin-top:4px;padding-top:4px">Остаётся: <b>${F(d.inc-d.exp)} ₽</b></div>`);
@@ -188,14 +194,8 @@ const MONTHS=[
   let d;
   try{ const r=await fetch('/api/plan',{cache:'no-store'}); d=await r.json(); }catch(e){ return; }
   if(!d||!d.rows) return;
-  const COLS=['1.07','16.07','1.08','16.08','1.09','15.09','1.10','16.10','1.11','16.11','1.12','16.12','31.12','янв.27'];
-  const BASE=43, ET=d.extraTypes||[];
-  const inc=Array(14).fill(0), exp=Array(14).fill(0);
-  d.rows.forEach((r,i)=>{
-    const isInc = (d.types&&d.types[i]) ? d.types[i]==='inc' : (i<BASE ? i<14 : (ET[i-BASE]||'exp')==='inc');
-    r.forEach((v,c)=>{ (isInc?inc:exp)[c]+=v||0; });
-  });
-  let run=d.start||0; const bal=COLS.map((_,c)=>{ run+=inc[c]-exp[c]; return run; });
+  data=d;
+  const bal=runBalance().dif;
   const W=940,H=300,padL=74,padT=14,padB=30,plotH=H-padT-padB,plotW=W-padL-20;
   const MAX=Math.max(...bal)*1.1, MIN=Math.min(0,Math.min(...bal));
   const y=v=>padT+plotH-((v-MIN)/(MAX-MIN))*plotH;
@@ -214,7 +214,7 @@ const MONTHS=[
     const mark=el('circle',{cx:x(i),cy:y(v),r:i===minI?5:3.5,fill:i===minI?cExp:cAcc,
       stroke:css('--surface-1'),'stroke-width':2,'data-i':i});
     svg.appendChild(mark);
-    if(i%2===0||i===COLS.length-1){
+    if(i%4===0||i===COLS.length-1){
       const tx=el('text',{x:x(i),y:H-8,'text-anchor':'middle',fill:cMut,'font-size':10});
       tx.textContent=COLS[i]; svg.appendChild(tx);
     }

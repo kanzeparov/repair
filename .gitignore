@@ -14,6 +14,7 @@ portfolio.json
 .debank
 facts.json
 service-costs.local.json
+/notebook.local/
 stocks.json
 plan-crisis-*.json
 plan-снимок-*.json

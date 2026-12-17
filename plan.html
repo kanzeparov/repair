@@ -171,29 +171,34 @@
   @media(max-width:620px){.history-item{grid-template-columns:1fr auto}.history-item time{grid-column:1/-1}}
 </style>
 <link rel="stylesheet" href="bank-fees.css?v=20261217-days">
+<link rel="stylesheet" href="bank-review.css?v=20261217-time">
+<script defer src="bank-review.js?v=20261217-time"></script>
 </head>
 <body>
   <details style="margin:0 0 12px">
-    <summary style="cursor:pointer;color:var(--muted);font-size:13px">ℹ️ Где мы сейчас и что заложено в план</summary>
+    <summary style="cursor:pointer;color:var(--muted);font-size:13px">ℹ️ Архив предпосылок на 19.09.2026</summary>
   <div style="background:#edf3ee;color:#2a5c48;border:1px solid #7fbba0;border-radius:8px;padding:10px 14px;margin:8px 0 0;font-size:13px;line-height:1.5">
-    ✅ <b>Где мы сейчас (19.09.2026):</b> студия продана, все долги закрыты — ипотека ДОМ.РФ 29.07, потребы и кредитки Райфа в июле-августе. Ничего взамен пока не куплено, копим. НДФЛ с продажи <b>643 000 ₽</b> стоит в январе 2027 (законный срок — до 15.07.2027). Кладовая Павелецкая уходит Денису 15.10 за 1 260 000, Алтуфьево подарена маме. Горизонт плана продлён до <b>31.12.2027</b>: ЗП 490 000 гросс, с 01.07.2027 +5%, премия 01.04.2027, бытовые траты с 01.03.2027 +10%. Сценарии покупки жилья — на отдельных страницах <a href="/plan-sc1.html" style="color:#2a5c48;font-weight:600">квартира с перепродажей</a> и <a href="/plan-sc2.html" style="color:#2a5c48;font-weight:600">студия в Мытищах</a>.
+    ✅ <b>По состоянию на 19.09.2026</b> студия продана, все долги закрыты — ипотека ДОМ.РФ 29.07, потребы и кредитки Райфа в июле-августе. Ничего взамен пока не куплено, копим. НДФЛ с продажи <b>643 000 ₽</b> стоит в январе 2027 (законный срок — до 15.07.2027). Кладовая Павелецкая уходит Денису 15.10 за 1 260 000, Алтуфьево подарена маме. Горизонт плана продлён до <b>31.12.2027</b>: ЗП 490 000 гросс, с 01.07.2027 +5%, премия 01.04.2027, бытовые траты с 01.03.2027 +10%. Сценарии покупки жилья — на отдельных страницах <a href="/plan-sc1.html" style="color:#2a5c48;font-weight:600">квартира с перепродажей</a> и <a href="/plan-sc2.html" style="color:#2a5c48;font-weight:600">студия в Мытищах</a>.
   </div>
   </details>
   <h1>📅 Основной план · июль 2026 — декабрь 2027</h1>
   <div class="sub">Доходы — сверху, расходы — ниже. Ячейки = остаток к оплате: оплата карточки на странице карточек списывает сумму отсюда автоматически. Клик по ячейке показывает её адрес [строка:колонка] в панели сверху — клик по метке копирует адрес для чата. Всё сохраняется автоматически; при конфликте с другой вкладкой страница перезагрузится сама.</div>
 
+<div id="bank-review" data-view="brief" aria-label="Сверка банков" hidden></div>
   <div class="bar">
-    <span class="start">Райффайзен:
+    <span class="start" title="Стартовая оценка для расчёта процентов. Даты сверки указаны выше.">Райф · план ₽
       <input id="st_raif" type="number" value="142000" style="width:90px"></span>
-    <span class="start" style="display:none">Кредитка Тинькофф:
+    <span class="start">Black ₽
       <input id="st_tkf" type="number" value="0" style="width:90px"></span>
     <span class="start">Наличные:
       <input id="st_cash" type="number" value="0" style="width:90px"></span>
     <span class="start" style="display:none">Яндекс:
       <input id="st_ya" type="number" value="0" style="width:90px"></span>
+    <span class="start">Black ₸ <input id="st_tkfKzt" type="number" step="0.01" style="width:82px"></span>
+    <span class="start">Freedom ₸ <input id="st_freedomKzt" type="number" step="0.01" style="width:110px"></span>
     <span class="start" title="в долларах">Freedom $:
       <input id="st_freedom" type="text" value="0" style="width:80px"></span>
-    <span class="start" title="в долларах">TBC $:
+    <span class="start" title="Сумма в расчёте. Фактический остаток уточняется.">TBC · план $
       <input id="st_tbc" type="text" value="0" style="width:70px"></span>
     <!-- Bybit убран из стартовых остатков: это не деньги на карте, а волатильный актив.
          Живёт строкой-подписью в таблице и слагаемым в KPI «Активы» (volatileAssets()).
@@ -221,12 +226,12 @@
     <span class="start" id="saveInfo"></span>
     <span id="cellInfo" style="font-family:var(--mono);font-size:12px;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:5px 10px;display:none"></span>
     <span class="kpi">
-      <span title="ликвидные деньги на сегодня">Сейчас <b id="kNow">—</b></span>
+      <span title="Включает расчётные остатки">Старт плана <b id="kNow">—</b></span>
       <span>Σ Доход <b id="kInc">—</b></span>
       <span>Σ Расход <b id="kExp">—</b></span>
-      <span>Итог 31.12 ₽ <b id="kDec">—</b></span>
-      <span>Итог 31.12.27 ₽ <b id="kEnd">—</b></span>
-      <span>Валюта на 31.12 <b id="kUsd">—</b></span>
+      <span>Райф 31.12.26 ₽ <b id="kDec">—</b></span>
+      <span>Райф 31.12.27 ₽ <b id="kEnd">—</b></span>
+      <span>Валюта на 31.12.27 <b id="kUsd">—</b></span>
       <span>Активы <b id="kVol">—</b><small id="kCryptoNet" style="display:block;color:var(--muted);white-space:nowrap"></small></span>
       <span id="kAllOpen" class="history-link" role="button" tabindex="0" style="color:var(--accent);font-weight:600" title="Нажми, чтобы посмотреть историю и график">Всего <b id="kAll">—</b><i id="kAllDelta" class="kdelta"></i><i id="kAll31" class="k31"></i></span>
       <button id="kOpt" class="kopt" type="button" hidden title="Пропорционально подстроить гибкие траты (рестораны, такси, продукты, маркетплейсы, подарки, одежда, путешествия) с текущего периода, чтобы «Всего» стало равно цели">⚖️ до 10 млн</button>
@@ -244,8 +249,8 @@
     <div class="burn-t burn-click" id="bUsdBox" role="button" tabindex="0" title="Нажми — история изменений и график">
       <small>Расход $ до 31.12</small><b id="bUsd">—</b><i id="bUsdDelta" class="kdelta"></i>
       <i id="bUsdToday" class="burn-today"></i><i id="bUsdSub"></i></div>
-    <div class="burn-t"><small>Валютный ресурс</small><b id="bRes">—</b><i id="bResSub"></i></div>
-    <div class="burn-t" id="bEndBox"><small>Валюты хватит до</small><b id="bEnd">—</b><i id="bEndSub"></i></div>
+    <div class="burn-t"><small>Валюта плана в эквиваленте $</small><b id="bRes">—</b><i id="bResSub"></i></div>
+    <div class="burn-t" id="bEndBox"><small>По плану валюты хватит до</small><b id="bEnd">—</b><i id="bEndSub"></i></div>
   </div>
 
   <section id="bank-fees" aria-label="Банковские комиссии" hidden></section>
@@ -325,7 +330,7 @@
   Данные живут в localStorage этого браузера; «Сброс» возвращает план 05.07. Крупные сценарные развилки (стратегии А/Б/В/Г, Монте-Карло) — в «Финкалькуляторе», а это — рабочая помесячная таблица.</p>
 
 <script src="bank-fees.js?v=20261217-days"></script>
-<script src="engine.js?v=20261217-gel"></script>
+<script src="engine.js?v=20261217-banks3"></script>
 <script>
 // Движок вынесен в отдельный файл. Если он не загрузился (сервер перезапускался в этот
 // момент, отдал 404 или страница открыта как file://) — таблица молча оставалась пустой,
@@ -719,6 +724,7 @@ function build(){
 }
 function calc(){
   window.renderBankFees?.(data);
+  window.updateBankPlan?.(data);
   const inc=z(),exp=z();
   data.rows.forEach((row,ri)=>{
     for(let c=0;c<COLS.length;c++){
@@ -757,7 +763,7 @@ function calc(){
   (()=>{
     const p=data.startParts||{}, cash=p.cashusd||0;
     const flow=dayFlows();
-    let cum=(p.freedom||0)+(p.tbc||0)+cash, out=[];
+    let cum=cardUsd(p)+cash, out=[];
     for(let ci=0;ci<COLS.length;ci++){
       periodDates(ci).forEach(x=>{ const f=flow.get(dkey(x))||{}; cum+=(f.ui||0)-(f.ue||0); });
       out.push(cum-cashSoldBy(data,ci));
@@ -778,11 +784,11 @@ function calc(){
     +MONTHS.map((m,mi)=>{ const sp=mspan(m); if(!sp) return '';
       return `<td class="m" colspan="${sp}" title="${m.name}: средний дневной остаток ${F(avgs[mi])} ₽ × ${RATE*100}%/365 × ${m.len} дн. — начислено за месяц, банк зачислит в последний день месяца">${F(pct[mi])}</td>`; }).join('');
   const sI=inc.reduce((a,b)=>a+b,0)+pct.reduce((a,b)=>a+b,0), sE=exp.reduce((a,b)=>a+b,0);
-  const spN=data.startParts||{}, usdNow=(spN.freedom||0)+(spN.tbc||0)+(spN.bybit||0);
+  const spN=data.startParts||{}, usdNow=cardUsd(spN);
   document.getElementById('kNow').textContent=F(data.start||0)+' ₽';
   document.getElementById('kNow').parentNode.title=
-    `Райф ${F(spN.raif||0)} + Яндекс ${F(spN.ya||0)} + наличные ${F(spN.cash||0)}`
-    +` + валюта на картах $${usdNow} (${F(usdNow*fxRate(true))} ₽)`
+    `Райф ${F(spN.raif||0)} + Black, Яндекс и наличные ₽ ${F(otherStartRub(spN))}`
+    +` + валюта на картах ≈ $${F2(usdNow)} (${F(usdNow*fxRate(true))} ₽)`
     +` + наличные $${spN.cashusd||0} (${F((spN.cashusd||0)*fxRate(true))} ₽) = ${F(data.start||0)} ₽`;
   document.getElementById('kInc').textContent=F(sI)+' ₽';
   document.getElementById('kExp').textContent=F(sE)+' ₽';
@@ -794,18 +800,18 @@ function calc(){
   const IDX_ALL=COLS.length-1;
   const uEnd=usdDif[IDX_ALL]||0;
   const sp0=data.startParts||{};
-  const other=(sp0.ya||0)+(sp0.cash||0)+(sp0.tkf||0);      // Яндекс, наличные, ТКФ
+  const other=otherStartRub(sp0);      // Яндекс, наличные, ТКФ
   // Наличные доллары в пул карт не входят (ими не оплатить подписку с Freedom), но это
   // деньги — в Σ старт они есть, значит и в итоге года должны быть, иначе итог занижен.
   const cashUsd=cashUsdEnd(data), cashUsdRub=cashUsd*fxRate(true);
   // Активы больше НЕ прибавляются к итогу отдельно: они стоят строками в последней колонке,
   // то есть уже сидят внутри dif[IDX_ALL]. Прибавить их ещё раз — двойной счёт на 2,4 млн.
-  const cash31=dif[IDX_ALL]+uEnd*fxRate(true)+other+cashUsdRub;
+  const cash31=forecastTotal({dif,usdDif},data);
   const V=volatileAssets();                                       // только для расшифровки в KPI
   const all=cash31;
   document.getElementById('kUsd').textContent=F$(uEnd)+' · '+F(uEnd*fxRate(true))+' ₽';
   document.getElementById('kUsd').parentNode.title=
-    `на картах (Freedom/TBC/Bybit) — из него идут валютные траты.`
+    `на картах (Freedom и TBC, включая пересчёт тенге Freedom) — из него идут валютные траты.`
     +` Наличные $${cashUsd} (${F(cashUsdRub)} ₽) сюда НЕ входят: ими не оплатить подписку с Freedom`;
   document.getElementById('kAll').textContent=F(all)+' ₽';
   renderOpt(all);
@@ -819,7 +825,7 @@ function calc(){
   })();
   document.getElementById('kAll').parentNode.title=
     `Всё вместе на конец горизонта: Райф ${F(dif[IDX_ALL])} + валюта на картах ${F(uEnd*fxRate(true))}`
-    +` + Яндекс/наличные ₽ ${F(other)} + наличные $${cashUsd} (${F(cashUsdRub)} ₽) = ${F(all)} ₽.`
+    +` + Black/Яндекс/наличные ₽ ${F(other)} + наличные $${cashUsd} (${F(cashUsdRub)} ₽) = ${F(all)} ₽.`
     +'\nВ том числе активы '+F(V.sum)+' ₽. Крипта после вычета долей '+F(V.net)+' ₽ и акции Полюс '+F(V.plzl)+' ₽.'
     +'\nСуммы уже включены в итог. Нажмите для просмотра истории и графика.';
   const kv=document.getElementById('kVol');
@@ -832,7 +838,7 @@ function calc(){
     const dec=dif[IDX_DEC]+(usdDif[IDX_DEC]||0)*fxRate(true)+other+cashUsdRub;
     k31.textContent=' · на 31.12: '+F(dec)+' ₽';
     k31.title=`Райф ${F(dif[IDX_DEC])} + валюта ${F((usdDif[IDX_DEC]||0)*fxRate(true))}`
-      +` + Яндекс/наличные ₽ ${F(other)} + наличные $${cashUsd} (${F(cashUsdRub)} ₽) = ${F(dec)} ₽`;
+      +` + Black/Яндекс/наличные ₽ ${F(other)} + наличные $${cashUsd} (${F(cashUsdRub)} ₽) = ${F(dec)} ₽`;
   }
   renderBurn(series,bought);
   renderTotalDelta(all);
@@ -854,7 +860,7 @@ const DAILY_KEY='kAllDaily';
 // 25.10.2026: базу пишем только когда план с сервера И курсы уже загружены. Раньше первый
 // build() шёл по старым данным до /api/plan и запоминал ложную базу (+5,8 млн «за день»).
 let PLAN_READY=false;
-const localDay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const localDay=()=>dkey(today0());
 function readDaily(key){
   try{ const s=JSON.parse(localStorage.getItem(key||DAILY_KEY)||'null');
        return (s && s.day && Number.isFinite(s.base) && Number.isFinite(s.last)) ? s : null; }
@@ -933,13 +939,12 @@ function projectedTotal(state,kind){
     if(kind!=='all'){ const b=burnStats(); return Math.round(kind==='rub'?b.rub:b.usd); }
     const b=runBalance(), last=COLS.length-1;
     const p=state.startParts||{};
-    const other=(p.ya||0)+(p.cash||0)+(p.tkf||0);
+    const other=otherStartRub(p);
     return Math.round((b.dif[last]||0)+(b.usdDif[last]||0)*fxRate(true)+other+cashUsdEnd(state)*fxRate(true));
   } finally { data=live; FX=liveFX; CR=liveCR; ST=liveST; }
 }
 function recalcStateStart(state){
-  const p=state.startParts||{}, r=fxRate(true);
-  state.start=Math.round(ST_FIELDS.reduce((s,k)=>s+(p[k]||0)*(ST_USD[k]?r:1),0));
+  state.start=valuedStart(state.startParts||{});
 }
 function reverseMoneyEvent(state,ev){
   const r=Number(ev.ri), c=Number(ev.c), numeric=Number.isFinite(+ev.from);
@@ -1084,7 +1089,7 @@ function burnStats(series){
     });
   }
   const p=data.startParts||{};
-  const card=(p.freedom||0)+(p.tbc||0);          // чем реально платятся подписки
+  const card=cardUsd(p);          // чем реально платятся подписки
   const cash=p.cashusd||0;                       // нал: в поездке годится, на карту — нет
   // Две даты, а не одна. Карта (Freedom+TBC) — единственный источник для подписок:
   // Claude, ChatGPT, Adobe списываются только с неё, наличными их не оплатить. Но в
@@ -1108,9 +1113,9 @@ function renderBurn(series,bought){
   set('bUsd','$'+F(b.usd));
   set('bUsdSub',`≈ ${F(b.usd*fx)} ₽ · подписки, поездки, всё в валюте`);
   set('bRes','$'+F(b.res));
-  set('bResSub',`карты $${F(b.card)} (Freedom+TBC) + наличные $${F(b.cash)}`);
+  set('bResSub',`карты ≈ $${F(b.card)} (включая ₸ Freedom) + наличные $${F(b.cash)}`);
   // Сколько приходится на сегодня — берём из того же потока по дням, что и движок.
-  const tk=dkey(new Date()), f=(dayFlows().get(tk))||{e:0,ue:0};
+  const tk=dkey(today0()), f=(dayFlows().get(tk))||{e:0,ue:0};
   set('bRubToday', f.e ? 'сегодня −'+F(f.e)+' ₽' : 'сегодня трат нет');
   set('bUsdToday', f.ue ? 'сегодня −$'+F(f.ue) : 'сегодня трат нет');
   renderMetricDelta('bRubDelta', Math.round(b.rub), 'burnRubDaily', v=>F(v)+' ₽', true);
@@ -1161,20 +1166,8 @@ function volatileAssets(){
     (captions.length?'\n\n'+captions.join('\n'):'');
   return {...parts,net,sum,note};
 }
-const ST_FIELDS=['raif','tkf','cash','ya','freedom','tbc','bybit','cashusd'];
+const ST_FIELDS=['raif','tkf','tkfKzt','cash','ya','freedomKzt','freedom','tbc','bybit','cashusd'];
 const ST_USD={freedom:1,tbc:1,bybit:1,cashusd:1};   // эти поля хранятся в ДОЛЛАРАХ, не в рублях
-// Продажа наличных $ строками-доходами (28.09.2026): «Нал $» держит ФАКТ на руках, а доллары,
-// проданные строкой, списываются из нала с колонки продажи. data.cashSale = {ri: сколько $}.
-// Без этого одни и те же доллары считались дважды: в «Нал $» и рублями в строке продажи.
-function cashSoldBy(obj,ci){
-  const m=(obj&&obj.cashSale)||{}; let s=0;
-  for(const ri in m){
-    const row=((obj.rows||[])[+ri])||[], c=row.findIndex(v=>v);
-    if(c>=0 && (ci==null || c<=ci)) s+=(+m[ri]||0);
-  }
-  return s;
-}
-function cashUsdEnd(obj){ return Math.max(0,(((obj&&obj.startParts)||{}).cashusd||0)-cashSoldBy(obj)); }
 // На Bybit лежит эфир, а не доллары. Храним количество монет, а долларовый эквивалент
 // пересчитываем по цене CoinGecko — это бесплатный запрос, в отличие от DeBank.
 function syncBybit(){
@@ -1186,12 +1179,8 @@ function syncBybit(){
 }
 function recalcStart(){
   const p=data.startParts||{}, r=fxRate(true);   // остатки — это то, что продаёшь
-  let sum=0, usd=0;
-  ST_FIELDS.forEach(k=>{
-    const v=p[k]||0;
-    if(ST_USD[k]){ usd+=v; sum+=v*r; } else sum+=v;   // r = курс продажи
-  });
-  data.start=Math.round(sum);
+  const usd=cardUsd(p)+(p.cashusd||0);
+  data.start=valuedStart(p);
   document.getElementById('st_sum').textContent=F(data.start)+' ₽';
   const el=document.getElementById('st_fxrub');
   if(el){ el.textContent=F(Math.round(usd*r))+' ₽';
@@ -1235,9 +1224,7 @@ const OPT_FLEX=/Ресты|еда вне|Такси|Еда|продукт|Мар
 const OPT_SKIP=/^Подписка|Claude|ChatGPT|аренд|Налог|НДФЛ|Кредит|Погашен|Покупка|ипотек|ФИКС/i;   // ФИКС в подписи = строка зафиксирована Русланом, оптимизатор её не трогает (08.10.2026)
 function optTarget(){ return (data.target!=null && data.target!=='') ? +data.target : 10000000; }   // 0 — законная цель, не путать с «не задано»
 function totalNow(){
-  const r=runBalance(), L=COLS.length-1, sp=data.startParts||{};
-  const other=(sp.ya||0)+(sp.cash||0)+(sp.tkf||0), cu=cashUsdEnd(data)*fxRate(true);
-  return r.dif[L]+(r.usdDif[L]||0)*fxRate(true)+other+cu;
+  return forecastTotal(runBalance(),data);
 }
 function optRows(){
   return data.rows.map((_,ri)=>ri).filter(ri=>TYPE(ri)==='exp'&&OPT_FLEX.test(LBL(ri))&&!OPT_SKIP.test(LBL(ri))
@@ -1284,6 +1271,8 @@ async function saveState(){
   try{
     const r=await fetch('/api/plan',{cache:'no-store'});
     if(r.ok){ const srv=await r.json();
+      // Загрузка страницы может запустить автосохранение до окончания чтения плана.
+      if(srv && JSON.stringify(srv)===JSON.stringify(data)) return;
       if(srv && (srv.rev||0)>baseRev){
         // ВАЖНО: сначала сохранить набранное, потом перезагружаться. Раньше выход был
         // до localStorage.setItem, и всё, что напечатано с последнего автосейва,
@@ -1305,7 +1294,7 @@ ST_FIELDS.map(k=>'st_'+k).forEach(id=>{
   const el=document.getElementById(id);
   el.addEventListener('focus',e=>{ e.target.dataset.orig=e.target.value; });
   el.addEventListener('change',e=>{
-    const o=parseFloat(e.target.dataset.orig)||0, nv=parseFloat(e.target.value)||0;
+    const o=parseFloat(String(e.target.dataset.orig).replace(',','.'))||0, nv=data.startParts[id.slice(3)]||0;
     if(o!==nv) logEv('start',-1,-1,o,nv,{field:id});
   });
   el.addEventListener('input',()=>{readStart();calc();autoSave();});
@@ -1463,7 +1452,7 @@ function periodEnd(ci){
 }
 function isPast(ci){               // период целиком в прошлом
   const e=periodEnd(ci); if(!e) return false;
-  const t=new Date(); t.setHours(0,0,0,0);
+  const t=today0();
   return e<t;
 }
 function rollPast(){
@@ -1507,7 +1496,7 @@ function colRange(i){              // «16.07» → «16.07–31.07»
 }
 let dayCi=null, dayDates=[], dayFrom=0, dayRows=[];   // dayRows фиксируется при открытии   // dayFrom — первый неушедший день периода
 function firstOpenDay(dates){
-  const t=new Date(); t.setHours(0,0,0,0);
+  const t=today0();
   const i=dates.findIndex(d=>{ const x=new Date(d); x.setHours(0,0,0,0); return x>=t; });
   return i<0 ? dates.length-1 : i;          // весь период в прошлом → всё в последний день
 }
@@ -1736,7 +1725,7 @@ grid.addEventListener('click',e=>{
   if(th) openDays(+th.dataset.c);
 });
 
-{ const r=rollPast(); if(r.moved) autoSave(); }
+{ const r=rollPast(); if(r.moved && location.protocol==='file:') autoSave(); }
 if(location.protocol!=='file:'){ document.getElementById('navCards').href='cards.html'; document.getElementById('navHome').href='/'; document.getElementById('navTasks').href='tasks.html'; }
 build();
 // курс ЦБ − 5%: сначала план, потом курс — иначе пересчёт лёг бы на старые данные

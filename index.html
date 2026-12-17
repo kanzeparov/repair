@@ -80,6 +80,8 @@
   .exp{margin-top:14px;font-size:12px;color:var(--muted)}
   .exp a{color:var(--accent)}
 </style>
+<link rel="stylesheet" href="bank-review.css?v=20261217-time">
+<script defer src="bank-review.js?v=20261217-time"></script>
 </head>
 <body>
 <div class="wrap">
@@ -95,9 +97,11 @@
   </div>
   <div class="sub">Данные: <code>money-tracker/data.json</code> в vault · план «Жизнь»: 130 000 ₽/мес</div>
 
+<div id="bank-review" data-view="brief" aria-label="Сверка банков" hidden></div>
   <div id="err" style="display:none;margin:0 0 10px;padding:9px 12px;border-radius:8px;
     background:rgba(190,60,60,.1);border:1px solid rgba(190,60,60,.45);font-size:12.5px"></div>
 
+  <div class="sub">Итоги ниже охватывают только внесённые расходы. Переводы себе показаны отдельно в сверке банков.</div>
   <div class="stats" id="stats"></div>
 
   <div class="entry" id="entry">
@@ -113,7 +117,7 @@
   <h2>Лимиты месяца</h2>
   <div class="lims" id="lims"></div>
 
-  <h2>Последние операции</h2>
+  <h2>Расходы в трекере</h2>
   <div class="hist" id="hist"></div>
   <div class="exp"><a href="#" id="csv">Экспорт CSV</a> · всё сохраняется мгновенно, сервер можно закрывать</div>
 </div>
@@ -153,12 +157,12 @@ function render(){
   const pace = dayPlan*now.getDate();
 
   $('stats').innerHTML = `
-    <div class="st"><div class="l">Сегодня</div>
+    <div class="st"><div class="l">Внесено сегодня</div>
       <div class="v ${dSum>dayPlan*1.3?'over':''}">${F(dSum)} ₽</div>
       <div class="s">ориентир ~${F(dayPlan)}/день</div></div>
-    <div class="st"><div class="l">Неделя</div>
+    <div class="st"><div class="l">Внесено за неделю</div>
       <div class="v">${F(wSum)} ₽</div><div class="s">с понедельника</div></div>
-    <div class="st"><div class="l">Месяц</div>
+    <div class="st"><div class="l">Внесено за месяц</div>
       <div class="v ${mSum>pace?'over':'okc'}">${F(mSum)} ₽</div>
       <div class="s">темп плана: ${F(pace)} · план ${F(PLAN_MONTH)}</div></div>`;
 

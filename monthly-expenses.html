@@ -12,10 +12,13 @@
 @media(max-width:520px){body{padding:14px 9px 40px}.kpis{grid-template-columns:1fr}.row{grid-template-columns:1fr auto}.row .num:last-child{display:none}.charge{grid-template-columns:46px 1fr}.charge b{grid-column:2}.head h1{font-size:22px}}
 </style>
 <link rel="stylesheet" href="bank-fees.css?v=20261217-days">
+<link rel="stylesheet" href="bank-review.css?v=20261217-time">
+<script defer src="bank-review.js?v=20261217-time"></script>
 </head>
 <body><main class="page">
   <nav class="nav"><a href="plan.html">← Финансовый план</a><a href="/">Главная</a></nav>
-  <header class="head"><div><h1>Ежемесячные траты — конкретный базовый месяц</h1><div class="lead">Факт — по доступным выпискам Райффайзен, Т-Банк и Яндекс; план — рабочий лимит без путешествий, крупных покупок, налогов и погашения долгов.</div></div></header>
+  <header class="head"><div><h1>Ежемесячные траты — конкретный базовый месяц</h1><div class="lead">Историческая база по выпискам Райффайзен, Т-Банк и Яндекс; план — рабочий лимит без путешествий, крупных покупок, налогов и погашения долгов.</div></div></header>
+<div id="bank-review" data-view="small" aria-label="Сверка банков" hidden></div>
   <section class="kpis">
     <div class="kpi"><small>Базовый расход</small><b>≈ 160 000 ₽</b></div>
     <div class="kpi"><small>Обязательные списания</small><b>≈ 44 400 ₽</b></div>
@@ -26,7 +29,7 @@
   <details id="service-costs" hidden open></details>
   <script src="bank-fees.js?v=20261217-days" defer data-load-plan></script>
   <div class="grid">
-    <section class="panel"><div class="panel-title">Категории: факт и месячный лимит</div>
+    <section class="panel"><div class="panel-title">Базовый месяц и лимиты</div>
       <div class="row"><div class="name"><b>Продукты · ВкусВилл</b><small>123 394 ₽ за 3 мес. · 145 покупок · средний чек 851 ₽</small></div><div class="bar"><i style="width:100%"></i></div><div class="num">41 100 ₽<small>факт/мес.</small></div><div class="num">42 000 ₽<small>лимит</small></div></div>
       <div class="row"><div class="name"><b>Такси</b><small>Яндекс Pay 11 530 ₽/мес. + остальные карты</small></div><div class="bar"><i style="width:65%"></i></div><div class="num">≈26 500 ₽<small>факт/мес.</small></div><div class="num">27 000 ₽<small>лимит</small></div></div>
       <div class="row"><div class="name"><b>Рестораны и доставка</b><small>Еда вне дома; не смешивать с продуктами</small></div><div class="bar"><i style="width:74%"></i></div><div class="num">30–32 тыс.<small>план/мес.</small></div><div class="num">31 000 ₽<small>лимит</small></div></div>

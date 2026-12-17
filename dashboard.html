@@ -56,7 +56,9 @@ tr:last-child td{border-bottom:none}
 button{font:inherit;padding:5px 11px;border-radius:7px;border:1px solid var(--line);
   background:var(--card);color:var(--ink);cursor:pointer}
 button:hover{border-color:var(--accent);color:var(--accent)}
-</style></head>
+</style><link rel="stylesheet" href="bank-review.css?v=20261217-time">
+<script defer src="bank-review.js?v=20261217-time"></script>
+</head>
 <body><div class="wrap">
 <nav>
   <a href="/">← Трекер</a><a href="plan.html">План</a><a href="tasks.html">Задачи</a>
@@ -65,32 +67,33 @@ button:hover{border-color:var(--accent);color:var(--accent)}
 <h1>Дашборд</h1>
 <div class="sub" id="asof">загружаю…</div>
 
+<div id="bank-review" data-view="full" aria-label="Сверка банков" hidden></div>
 <div class="kpis" id="kpis"></div>
 
 <section>
-  <h2>Остаток по дням <small id="chartNote"></small></h2>
+  <h2>Прогноз по Райффайзену <small id="chartNote"></small></h2>
   <div class="scroll"><svg class="chart" id="chart" preserveAspectRatio="none"></svg></div>
 </section>
 
 <div class="grid2">
-  <section><h2>Ближайшие движения <small>14 дней</small></h2>
+  <section><h2>Плановые движения <small>14 дней</small></h2>
     <div class="scroll"><table id="soon"></table></div></section>
   <section><h2>Задачи <small>ближайшие</small></h2>
     <div class="scroll"><table id="tasks"></table></div></section>
 </div>
 
 <div class="grid2">
-  <section><h2>Валюта и крипта</h2><div class="scroll"><table id="assets"></table></div></section>
+  <section><h2>Стартовые значения плана</h2><div class="scroll"><table id="assets"></table></div></section>
   <section><h2>Самые тяжёлые месяцы</h2><div class="scroll"><table id="months"></table></div></section>
 </div>
 
 <section><h2>Финансовый инбокс <small id="inboxN"></small></h2>
   <div class="facts" id="inbox"></div></section>
 
-<section><h2>Факты из выписок <small id="factsPeriod"></small></h2>
+<section><h2>Архив аналитики по выпискам <small id="factsPeriod"></small></h2>
   <div class="facts" id="facts"></div></section>
 
-<script src="engine.js?v=20261217-gel"></script>
+<script src="engine.js?v=20261217-banks3"></script>
 <script>
 // Дашборд не считает ничего сам — вся арифметика берётся из engine.js, того же,
 // на котором работает plan.html. Иначе две страницы разошлись бы в цифрах.
@@ -149,8 +152,8 @@ function tbl(el,head,rows,empty){
 }
 
 (async()=>{
-  const [plan,port,facts,tasks]=await Promise.all(
-    [j('/api/plan'),j('/api/portfolio'),j('/api/facts'),j('/api/tasks')]);
+  const [plan,facts,tasks]=await Promise.all(
+    [j('/api/plan'),j('/api/facts'),j('/api/tasks')]);
   if(!plan||!plan.rows){ document.getElementById('asof').innerHTML=
     '<span class="err">plan.json не отдался — запущен ли сервер трекера?</span>'; return; }
   data=plan;
@@ -158,7 +161,7 @@ function tbl(el,head,rows,empty){
   const cr=await j('/api/crypto'); if(cr) CR=cr;
 
   const r=runBalance(), sp=data.startParts||{}, S=r.series;
-  const usdNow=(sp.freedom||0)+(sp.tbc||0)+(sp.bybit||0)+(sp.cashusd||0);
+  const usdNow=cardUsd(sp)+(sp.cashusd||0);
   const rubNow=sp.raif||0;
   const lo=S.reduce((a,p)=>p.run<a.run?p:a,S[0]);
   const end=r.dif[r.dif.length-1];
@@ -173,14 +176,15 @@ function tbl(el,head,rows,empty){
 
   document.getElementById('asof').textContent=
     'данные plan.json · курс ЦБ '+(cbrUsd()?cbrUsd().toFixed(2)+' ₽/$':'нет')
-    +' · пересчитано только с сегодняшнего дня';
+    +' · прогноз от сегодняшней даты';
 
   document.getElementById('kpis').innerHTML=
-     kpi('На счетах сейчас',F(data.start||0)+' ₽','Райф '+F(rubNow)+' · $'+F(usdNow))
-    +kpi('Минимум года',F(lo.run)+' ₽',human(lo.k),lo.run<100000?'bad':'warn')
-    +kpi('Осталось долгов',F(debt)+' ₽',debt?'ипотека ДОМ.РФ':'всё закрыто',debt?'warn':'good')
-    +kpi('Итог 31.12.27',F(end)+' ₽','+ валюта $'+F(r.usdDif[r.usdDif.length-1]),'good')
-    +kpi('Проценты за год','+'+F(r.pct.reduce((a,b)=>a+b,0))+' ₽',RATE*100+'% на остаток Райфа','good');
+     kpi('Старт прогноза',F(valuedStart(sp))+' ₽','Райф '+F(rubNow)+' · валюта и наличные ≈ $'+F(usdNow))
+    +kpi('Минимум прогноза',F(lo.run)+' ₽',human(lo.k),lo.run<100000?'bad':'warn')
+    +kpi('Платежи по долгам в плане',F(debt)+' ₽','Статус кредитов сверяется отдельно',debt?'warn':'good')
+    +kpi('Райф 31.12.27',F(end)+' ₽','Рублёвый прогноз','good')
+    +kpi('Всего на 31.12.27',F(forecastTotal(r,data))+' ₽','С учётом валюты и наличных. Активы учтены один раз.','good')
+    +kpi('Проценты за весь период','+'+F(r.pct.reduce((a,b)=>a+b,0))+' ₽',RATE*100+'% на остаток Райфа','good');
 
   drawChart(S);
 
@@ -196,11 +200,15 @@ function tbl(el,head,rows,empty){
     T.map(t=>[t.date.slice(8,10)+'.'+t.date.slice(5,7),esc(t.txt).slice(0,110)]),'задач нет');
 
   // активы
-  const A=[['Райффайзен ₽',F(sp.raif||0)],['Яндекс ₽',F(sp.ya||0)],['Наличные ₽',F(sp.cash||0)],
-           ['Freedom $',F(sp.freedom||0)],['TBC $',F(sp.tbc||0)],['Bybit $',F(sp.bybit||0)],
-           ['Наличные $',F(sp.cashusd||0)]];
-  if(port&&port.total) A.push(['Крипта $ <span class="pill">'+(port.day||'?')+'</span>',
-    F(port.total)+' <span class="muted">= токены '+F(port.tokens)+' + NFT '+F(port.nft)+'</span>']);
+  const num=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(n||0);
+  const A=[['Райффайзен ₽ · оценка',num(sp.raif)],['Black ₽',num(sp.tkf)],['Black ₸',num(sp.tkfKzt)],
+           ['Яндекс ₽ · в плане',sp.ya?num(sp.ya):'не учтено'],['Наличные ₽',num(sp.cash)],['Freedom ₸',num(sp.freedomKzt)],
+           ['Freedom USD',num(sp.freedom)],['TBC USD · в плане',sp.tbc?num(sp.tbc):'не учтено'],['Наличные USD',num(sp.cashusd)]];
+  const cryptoRows=[/^Крипта вне биржи/i,/^Bybit\b/i,/^(?:👥 )?Доли ребят/i].map(rx=>data.labels.findIndex(l=>rx.test(l)));
+  if(cryptoRows.every(i=>i>=0 && !(data.hidden||[]).includes(i))){
+    const net=cryptoRows.reduce((s,i)=>s+(TYPE(i)==='inc'?1:-1)*(data.rows[i].at(-1)||0),0);
+    A.push(['Крипта за вычетом долей · учтена в конце плана, ₽',num(net)]);
+  }
   tbl('assets',[['актив',0],['сумма',1]],A,'нет данных');
 
   // месяцы по минимуму

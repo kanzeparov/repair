@@ -32,6 +32,8 @@
   .note b{color:var(--ink)}
   .err{background:#3a2420;border:1px solid var(--crit);padding:14px;border-radius:10px}
 </style>
+<link rel="stylesheet" href="bank-review.css?v=20261217-time">
+<script defer src="bank-review.js?v=20261217-time"></script>
 </head>
 <body>
 <nav>
@@ -44,12 +46,13 @@
 <h1>План на 2027 год</h1>
 <div class="sub" id="sub">загружаю…</div>
 
+<div id="bank-review" data-view="small" aria-label="Сверка банков" hidden></div>
 <div class="kpis" id="kpis"></div>
 <div class="wrap"><table id="t"></table></div>
 
 <div class="note" id="note"></div>
 
-<script src="engine.js?v=20261217-gel"></script>
+<script src="engine.js?v=20261217-banks3"></script>
 <script>
 const F=n=>Math.round(n||0).toLocaleString('ru-RU');
 // имя MN уже занято в engine.js (короткие месяцы), поэтому своё называем иначе
@@ -96,8 +99,9 @@ function boot(d){
      kpi('Доходы за год',F(incY)+' ₽','включая премию и активы','good')
     +kpi('Расходы за год',F(expY)+' ₽','','bad')
     +kpi('Проценты 12%',F(pctY)+' ₽','на рублёвый остаток','good')
-    +kpi('Остаток 31.12.26',F(startRub)+' ₽','точка входа в год')
-    +kpi('Остаток 31.12.27',F(endRub)+' ₽','конец горизонта','good')
+    +kpi('Райф 31.12.26',F(startRub)+' ₽','точка входа в год')
+    +kpi('Райф 31.12.27',F(endRub)+' ₽','рублёвый прогноз','good')
+    +kpi('Всего на 31.12.27',F(forecastTotal(bal,data))+' ₽','с учётом валюты и наличных','good')
     +kpi('Минимум за год',F(minRub)+' ₽','самая низкая точка',minRub<0?'bad':'warn');
 
   let h='<thead><tr><th>Статья</th>'+MN.map(m=>`<th>${m.slice(0,3)}</th>`).join('')+'<th>За год</th></tr></thead><tbody>';

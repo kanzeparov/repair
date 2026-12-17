@@ -1,0 +1,52 @@
+#bank-review {
+  --br-fg:var(--ink,#25332d); --br-soft:color-mix(in srgb,var(--br-fg) 72%,var(--br-bg));
+  --br-bg:var(--card,var(--surface-1,#fff)); --br-border:color-mix(in srgb,var(--br-fg) 18%,var(--br-bg));
+  --br-link:var(--accent,#286347);
+  border:1px solid var(--br-border); border-radius:13px; background:var(--br-bg); color:var(--br-fg);
+  container-type:inline-size; margin:14px 0 18px; font:13px/1.46 system-ui,sans-serif; overflow-wrap:anywhere; text-align:left;
+  font-variant-numeric:tabular-nums; scroll-margin-top:14px; min-width:0;
+}
+#bank-review [hidden],#bank-review[hidden]{display:none}
+#bank-review *{box-sizing:border-box}
+#bank-review .br-head,#bank-review .br-title,#bank-review .br-foot{display:flex;gap:7px 14px;align-items:center;flex-wrap:wrap}
+#bank-review .br-head{padding:12px 16px;justify-content:space-between}
+#bank-review .br-title{font-size:15px;gap:6px 10px}
+#bank-review .br-status{background:color-mix(in srgb,var(--warn,#a8660c) 12%,var(--br-bg));color:var(--warn,var(--br-fg));padding:2px 8px;border-radius:6px;font-weight:600;font-size:12px}
+#bank-review a,#bank-review summary{cursor:pointer;color:var(--br-link);font-size:13px;font-weight:600}
+#bank-review a:hover{text-decoration:underline}
+#bank-review .br-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--br-border)}
+#bank-review .br-account{padding:12px 16px;min-width:0}
+#bank-review .br-account+.br-account{border-left:1px solid var(--br-border)}
+#bank-review .br-account span,#bank-review .br-account small,#bank-review .br-source{font-size:12px;line-height:1.45;color:var(--br-soft)}
+#bank-review .br-account b{display:block;font-size:clamp(15px,1.35vw,19px);font-weight:640;line-height:1.28;margin:4px 0;letter-spacing:-.02em}
+#bank-review .br-attention{color:var(--warn,var(--br-fg))}
+#bank-review summary{padding:10px 16px;border-top:1px solid var(--br-border)}
+#bank-review .br-inside{padding:0 16px 14px}
+#bank-review .br-group{padding:13px 0;border-bottom:1px solid var(--br-border)}
+#bank-review .br-group h3{font:650 15px/1.4 system-ui,sans-serif;margin:0 0 7px;color:inherit;text-transform:none;letter-spacing:0}
+#bank-review p{margin:6px 0;line-height:1.48}
+#bank-review .br-line{padding:8px 0;display:grid;grid-template-columns:1fr 1.25fr 2.4fr;gap:4px 16px;border-top:1px dashed var(--br-border)}
+#bank-review .br-line>*{min-width:0}
+#bank-review .br-number{font-weight:550}
+#bank-review .br-desc{color:var(--br-soft)}
+#bank-review .br-gaps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px 22px}
+#bank-review .br-foot{margin-top:12px}
+@container (max-width:855px){
+  #bank-review .br-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #bank-review .br-account:nth-child(3){border-left:0}
+  #bank-review .br-account:nth-child(n+3){border-top:1px solid var(--br-border)}
+}
+@container (max-width:640px){
+  #bank-review .br-line{grid-template-columns:1fr}
+  #bank-review .br-head,#bank-review .br-account,#bank-review summary{padding:10px 12px}
+  #bank-review .br-inside{padding:0 12px 12px}
+}
+@container (max-width:460px){
+  #bank-review .br-cards{grid-template-columns:1fr}
+  #bank-review .br-account+.br-account{border-top:1px solid var(--br-border);border-left:0}
+  #bank-review .br-account b{margin:2px 0}
+}
+#bank-review .br-stamp{font-size:14px;line-height:1.45;font-weight:600;letter-spacing:0}
+@container (max-width:590px){#bank-review .br-stamp{flex-basis:100%;order:3}}
+#bank-review .br-access{display:flex;flex-wrap:wrap;gap:3px 12px;padding:8px 10px;background:color-mix(in srgb,var(--br-fg) 5%,var(--br-bg));border-radius:6px}
+#bank-review .br-access time{font-weight:600}

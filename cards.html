@@ -69,6 +69,8 @@
   .note{margin-top:16px;color:var(--muted);font-size:11.5px;max-width:80ch}
 </style>
 <link rel="stylesheet" href="bank-fees.css?v=20261217-days">
+<link rel="stylesheet" href="bank-review.css?v=20261217-time">
+<script defer src="bank-review.js?v=20261217-time"></script>
 </head>
 <body>
 <div class="wrap">
@@ -80,21 +82,21 @@
     <button id="togglePaid">👁 Оплаченные: <span id="paidN">0</span></button>
     <span id="sync"></span>
   </div>
+<div id="bank-review" data-view="small" aria-label="Сверка банков" hidden></div>
   <div class="kpi">
     <div>Σ Доход<b id="kInc">—</b></div>
     <div>Σ Расход<b id="kExp">—</b></div>
-    <div>Итог 31.12<b id="kDec">—</b></div>
-    <div style="color:var(--accent)">Итог янв.27<b id="kEnd">—</b></div>
+    <div>Райф 31.12.26<b id="kDec">—</b></div>
+    <div style="color:var(--accent)">Райф 31.12.27<b id="kEnd">—</b></div>
     <div>Ипотека-2<b id="kMort" style="font-size:11px">—</b></div>
   </div>
   <details id="service-costs" hidden></details>
   <div id="feed"></div>
-  <p class="note">Правка суммы на дневной карточке меняет итог статьи в периоде (и в таблице — автоматически). ✓ — оплата: сумма карточки СПИСЫВАЕТСЯ из плана (ячейка периода в таблице уменьшается), карточка скрывается. Вернуть — «👁 Оплаченные» и снять ✓ (сумма вернётся в план). Балансы дней/недель/месяцев показывают остаток к оплате. Карточку можно перетащить на другой день (drag&drop на заголовок дня или на соседнюю карточку) — перенос запоминается. Разбиение: ежедневно — еда; такси — 3 поездки равномерно; ресты — 2 раза в период; раз в период (середина) — бады, здоровье, расходники; остальное — в дату периода.</p>
+  <p class="note">Правка суммы на дневной карточке меняет итог статьи в периоде (и в таблице — автоматически). ✓ — оплата: сумма карточки СПИСЫВАЕТСЯ из плана (ячейка периода в таблице уменьшается), карточка скрывается. Вернуть — «👁 Оплаченные» и снять ✓ (сумма вернётся в план). Справа показан прогноз по Райффайзену на последнюю показанную дату с движениями. Карточку можно перетащить на другой день (drag&drop на заголовок дня или на соседнюю карточку) — перенос запоминается. Разбиение: ежедневно — еда; такси — 3 поездки равномерно; ресты — 2 раза в период; раз в период (середина) — бады, здоровье, расходники; остальное — в дату периода.</p>
 </div>
+<script src="engine.js?v=20261217-banks3"></script>
 <script src="bank-fees.js?v=20261217-days"></script>
 <script>
-const COLS=['1.07','16.07','1.08','16.08','1.09','15.09','1.10','16.10','1.11','16.11','1.12','16.12','31.12','янв.27'];
-const z=()=>Array(14).fill(0);
 function row(vals){const a=z();for(const[i,v]of Object.entries(vals))a[i]=v;return a;}
 const PLAN=[
  ['inc','ЗП', row({1:200000,2:200000,3:200000,4:200000,5:200000,6:200000,7:200000,8:200000,9:200000,10:200000,11:200000,12:200000})],
@@ -149,15 +151,7 @@ function logEv(k,ri,c,from,to,extra){
 }
 const F=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(Math.round(n));
 const annuity=(S,r,m)=>S*r/(1-Math.pow(1+r,-m));
-// диапазоны дней для каждой колонки
-const PERIODS=[
- ['2026-07-01',15],['2026-07-16',16],['2026-08-01',15],['2026-08-16',16],
- ['2026-09-01',14],['2026-09-15',16],['2026-10-01',15],['2026-10-16',16],
- ['2026-11-01',15],['2026-11-16',15],['2026-12-01',15],['2026-12-16',15],
- ['2026-12-31',1],['2027-01-01',31]];
-const DAILY=/Еда/, THRICE=/Такси/, TWICE=/Ресты/, MID=/Бады|Здоровье|Расходники/;
-const WD=['вс','пн','вт','ср','чт','пт','сб'];
-const MN=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const DAILY=/Еда/, THRICE=/Такси/, TWICE=/Ресты/, CARD_MID=/Бады|Здоровье|Расходники/;
 let data;
 function loadLS(){
   try{ data=JSON.parse(localStorage.getItem(LS)); }catch(e){}
@@ -181,8 +175,6 @@ function save(){ clearTimeout(saveT); saveT=setTimeout(()=>{
 
 let CARDS=[], DAYS=[], showPaid=false;
 const ckey=cd=>cd.ri+'_'+cd.c+'_'+cd.idx;
-const TYPE=ri=> (data.types && data.types[ri]) || (ri<PLAN.length ? PLAN[ri][0] : ((data.extraTypes&&data.extraTypes[ri-PLAN.length])||'exp'));
-const LBL=ri=> (data.labels&&data.labels[ri]) || (ri<PLAN.length?PLAN[ri][1]:'Статья');
 function paidOf(ri,c){ let s=0; for(const k in data.paid){
   const p=k.split('_'); if(+p[0]===ri&&+p[1]===c) s+=data.paid[k].a||0; } return s; }
 function mondayISO(dt){ const d=new Date(dt); const wd=(d.getDay()+6)%7; d.setDate(d.getDate()-wd); return d.toISOString().slice(0,10); }
@@ -205,7 +197,7 @@ function expand(){
         parts=[[Math.floor(nd*0.15),p3],[Math.floor(nd*0.5),p3],[Math.floor(nd*0.85),v-2*p3]];
       } else if(TWICE.test(lbl) && nd>7){
         parts=[[Math.floor(nd*0.3), Math.round(v/2)],[Math.floor(nd*0.8), v-Math.round(v/2)]];
-      } else if(MID.test(lbl) && nd>1){
+      } else if(CARD_MID.test(lbl) && nd>1){
         parts=[[Math.floor(nd/2), v]];
       } else parts=[[0, v]];
       parts.forEach(([off,amt],idx)=>{
@@ -226,8 +218,8 @@ function kpis(){
   const inc=z(),exp=z();
   data.rows.forEach((row,ri)=>{ for(let c=0;c<COLS.length;c++){
     if(TYPE(ri)==='inc') inc[c]+=row[c]||0; else exp[c]+=row[c]||0; } });
-  let run=data.start||0; const dif=[];
-  for(let c=0;c<COLS.length;c++){ run+=inc[c]-exp[c]; dif.push(run); }
+  const projected=runBalance(), dif=projected.dif;
+  const balances=new Map(projected.series.map(d=>[d.k,d.run+(projected.credits.get(d.k)||0)]));
   document.getElementById('kInc').textContent=F(inc.reduce((a,b)=>a+b,0))+' ₽';
   document.getElementById('kExp').textContent=F(exp.reduce((a,b)=>a+b,0))+' ₽';
   document.getElementById('kDec').textContent=F(dif[12])+' ₽';
@@ -235,26 +227,27 @@ function kpis(){
   const need=Math.max(0,-dif[12]);
   document.getElementById('kMort').textContent=need>0?F(need)+' · ~'+F(annuity(need,0.078/12,240))+'/мес':'0 ₽';
   // дневные балансы + агрегаты
-  let bal=data.start||0; const mAgg={}, wAgg={}; let paidN=0;
+  let bal=null; const mAgg={}, wAgg={}; let paidN=0;
   DAYS.forEach(d=>{
     const ym=d.iso.slice(0,7), wk=mondayISO(new Date(d.iso+'T12:00:00'));
     mAgg[ym]=mAgg[ym]||{i:0,e:0,end:0}; wAgg[wk]=wAgg[wk]||{i:0,e:0,end:0};
     d.cards.forEach(cd=>{
       if(cd.paid){ paidN++; wAgg[wk].p=(wAgg[wk].p||0)+cd.amt; mAgg[ym].p=(mAgg[ym].p||0)+cd.amt; return; }
-      bal += (cd.type==='inc'?cd.amt:-cd.amt);
+
       if(cd.type==='inc'){ mAgg[ym].i+=cd.amt; wAgg[wk].i+=cd.amt; }
       else { mAgg[ym].e+=cd.amt; wAgg[wk].e+=cd.amt; }
     });
+    bal=balances.get(d.iso)??null;
     mAgg[ym].end=bal; wAgg[wk].end=bal;
     const el=document.getElementById('bal'+d.iso);
-    if(el){ el.innerHTML='<b class="'+(bal<0?'neg':'')+'">'+F(bal)+' ₽</b>'; }
+    if(el){ el.innerHTML=bal==null?'':'<b title="Прогноз Райффайзена" class="'+(bal<0?'neg':'')+'">'+F(bal)+' ₽</b>'; }
   });
   for(const ym in mAgg){ const el=document.getElementById('m'+ym);
     if(el) el.textContent='+'+F(mAgg[ym].i)+' / −'+F(mAgg[ym].e)
-      +(mAgg[ym].p?' · оплачено '+F(mAgg[ym].p):'')+' → '+F(mAgg[ym].end); }
+      +(mAgg[ym].p?' · оплачено '+F(mAgg[ym].p):'')+(mAgg[ym].end==null?'':' → Райф '+F(mAgg[ym].end)); }
   for(const wk in wAgg){ const el=document.getElementById('w'+wk);
     if(el) el.textContent='+'+F(wAgg[wk].i)+' / −'+F(wAgg[wk].e)
-      +(wAgg[wk].p?' · оплачено '+F(wAgg[wk].p):'')+' → '+F(wAgg[wk].end); }
+      +(wAgg[wk].p?' · оплачено '+F(wAgg[wk].p):'')+(wAgg[wk].end==null?'':' → Райф '+F(wAgg[wk].end)); }
   const pn=document.getElementById('paidN'); if(pn) pn.textContent=paidN;
 }
 function render(){

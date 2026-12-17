@@ -145,7 +145,14 @@ function periodDates(ci){
   for(let k=0;k<p[1];k++){ const x=new Date(d0); x.setDate(d0.getDate()+k); out.push(x); }
   return out;
 }
-function today0(){ const t=new Date(); t.setHours(0,0,0,0); return t; }
+// Периоды заданы календарными днями. Берём московскую дату даже при смене часового пояса устройства.
+const planCalendar = new Intl.DateTimeFormat('en-CA', {
+  timeZone:'Europe/Moscow', year:'numeric', month:'2-digit', day:'2-digit'
+});
+function today0(now=new Date()){
+  const parts=Object.fromEntries(planCalendar.formatToParts(now).map(p=>[p.type,p.value]));
+  return new Date(+parts.year,+parts.month-1,+parts.day);
+}
 // Любая нерублёвая ячейка сводится к долларам по кросс-курсу ЦБ: тенге, лари и фунты
 // списываются с той же валютной карты и едят тот же остаток.
 // Единицы, которые уже выражены в рублях (акции на Мосбирже). Такая ячейка не трогает
@@ -161,7 +168,35 @@ function usdOf(q){
   if(q.u==='kzt')  return cbrUsd()? q.v*cbrKzt()/cbrUsd() : 0;
   return 0;
 }
-function startUsd(){ const p=data.startParts||{}; return (p.freedom||0)+(p.tbc||0)+(p.bybit||0); }
+// Тенге Freedom расходуются из карточного пула. Тенге Black остаются в другом банке.
+// В обоих случаях оцениваем только исходную валюту, без экранных эквивалентов.
+function cardUsd(p){
+  return (p.freedom||0)+(p.tbc||0)+usdOf({u:'kzt',v:p.freedomKzt||0});
+}
+function startUsd(){ return cardUsd(data.startParts||{}); }
+function otherStartRub(p){
+  return (p.ya||0)+(p.cash||0)+(p.tkf||0)+(p.tkfKzt||0)*kztRate(true);
+}
+function valuedStart(p){
+  return Math.round((p.raif||0)+otherStartRub(p)+(cardUsd(p)+(p.cashusd||0))*fxRate(true));
+}
+// Продажа наличных $ строками-доходами (28.09.2026): «Нал $» держит ФАКТ на руках, а доллары,
+// проданные строкой, списываются из нала с колонки продажи. data.cashSale = {ri: сколько $}.
+// Без этого одни и те же доллары считались дважды: в «Нал $» и рублями в строке продажи.
+function cashSoldBy(obj,ci){
+  const m=(obj&&obj.cashSale)||{}; let s=0;
+  for(const ri in m){
+    const row=((obj.rows||[])[+ri])||[], c=row.findIndex(v=>v);
+    if(c>=0 && (ci==null || c<=ci)) s+=(+m[ri]||0);
+  }
+  return s;
+}
+function cashUsdEnd(obj){ return Math.max(0,(((obj&&obj.startParts)||{}).cashusd||0)-cashSoldBy(obj)); }
+function forecastTotal(balance,p){
+  const rub=balance.dif.at(-1);
+  const currency=balance.usdDif.at(-1)+cashUsdEnd(p);
+  return rub+currency*fxRate(true)+otherStartRub(p.startParts||{});
+}
 function dayFlows(){
   // Всё, что приходится на дни до сегодня, сворачивается в сегодня — так же, как в
   // дневной таблице. Иначе движок разносит суммы по уже прошедшим дням.
