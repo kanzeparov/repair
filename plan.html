@@ -227,7 +227,7 @@
       <span>Итог 31.12 ₽ <b id="kDec">—</b></span>
       <span>Итог 31.12.27 ₽ <b id="kEnd">—</b></span>
       <span>Валюта на 31.12 <b id="kUsd">—</b></span>
-      <span>Активы <b id="kVol">—</b></span>
+      <span>Активы <b id="kVol">—</b><small id="kCryptoNet" style="display:block;color:var(--muted);white-space:nowrap"></small></span>
       <span id="kAllOpen" class="history-link" role="button" tabindex="0" style="color:var(--accent);font-weight:600" title="Нажми, чтобы посмотреть историю и график">Всего <b id="kAll">—</b><i id="kAllDelta" class="kdelta"></i><i id="kAll31" class="k31"></i></span>
       <button id="kOpt" class="kopt" type="button" hidden title="Пропорционально подстроить гибкие траты (рестораны, такси, продукты, маркетплейсы, подарки, одежда, путешествия) с текущего периода, чтобы «Всего» стало равно цели">⚖️ до 10 млн</button>
       <span id="kGrowth" hidden style="color:#d32f2f;font-weight:700;font-size:12.5px" title="Строки 🚀 в последней колонке: рост крипто-портфеля заложен сценарием, это не факт. Не дойдёт — убрать строки, и «Всего» уйдёт в минус на эту сумму"></span>
@@ -821,11 +821,11 @@ function calc(){
   document.getElementById('kAll').parentNode.title=
     `Всё вместе на конец горизонта: Райф ${F(dif[IDX_ALL])} + валюта на картах ${F(uEnd*fxRate(true))}`
     +` + Яндекс/наличные ₽ ${F(other)} + наличные $${cashUsd} (${F(cashUsdRub)} ₽) = ${F(all)} ₽.`
-    +`\nВнутри уже сидят активы ${F(V.sum)} ₽ — крипта ${F(V.crypto)}, акции Полюс ${F(V.plzl)},`
-    +` MegaETH ${F(V.mega)}, Bybit ${F(V.bybit)} — и обе кладовые. Отдельно они не прибавляются.`
-    +`\nНажми — история и график.`;
+    +'\nВ том числе активы '+F(V.sum)+' ₽. Крипта после вычета долей '+F(V.net)+' ₽ и акции Полюс '+F(V.plzl)+' ₽.'
+    +'\nСуммы уже включены в итог. Нажмите для просмотра истории и графика.';
   const kv=document.getElementById('kVol');
   if(kv){ kv.textContent=F(V.sum)+' ₽'; kv.parentNode.title=V.note; }
+  document.getElementById('kCryptoNet').textContent='Крипта за вычетом долей '+F(V.net)+' ₽';
   // Рядом с итогом всего горизонта — сколько будет на 31.12: год закрывается декабрём,
   // а январские кладовые и активы это уже следующий год.
   const k31=document.getElementById('kAll31'), IDX_DEC=COLS.indexOf('31.12');
@@ -1131,40 +1131,36 @@ function renderBurn(series,bought){
   }
 }
 
-// ─── Волатильные активы ────────────────────────────────────────────────────────────
-// В строках плана они нулевые (правило 09.08.2026: волатильное не участвует в движении
-// денег, иначе итог скачет от рынка и минимум года врёт). Но это деньги, поэтому в KPI
-// «Всего» они входят отдельным блоком поверх остатков на 31.12.
-// Живые цены берутся оттуда же, откуда их берёт план: CoinGecko/ЦБ через engine.js.
-// ⚠️ Правило от 28.08.2026: здесь замораживаются ТОЛЬКО КОЛИЧЕСТВА, никогда не рубли.
-// Раньше крипта стояла рублёвой константой VOL_CRYPTO_RUB (2 251 110 ₽ по курсу 78,8 от
-// 24.08), и «Активы» врали на десятки тысяч при каждом движении курса. Цены ZK и STRK
-// тоже были константами от 09.08 — теперь их тянет сервер с CoinGecko.
-// Обновлять при пересчёте портфеля (POST /api/portfolio/recount) и при сверке бирж:
-const VOL_CRYPTO_USD=28630.88;     // 56 EVM-кошельков: токены $24 693,61 + NFT по floor $3 937,27 (DeBank/CoinGecko 27.08.2026)
-const VOL_ETH_QTY=0.6847616;       // эфир — по замеру 18.08 лежит на BingX, ПОДЛЕЖИТ ВЫВОДУ
-const VOL_ZK_QTY=154888.537888;    // ZK, цена живая (CoinGecko zksync)
-const VOL_STRK_QTY=21832.760166;   // STRK, цена живая (CoinGecko starknet)
-const VOL_USDT=6.3689;             // мелочь на бирже, курс к доллару 1:1
-const VOL_PLZL_QTY=198;            // акции Полюс, цена живая из plzlPx()
-const VOL_MEGA_QTY=4167;           // MegaETH: остался один разлок 30.10, 4 167 токенов (22.10.2026)
+// Сверяем расшифровку «Активов» с теми же суммами, которые уже вошли в итог.
+// Берём рубли из последнего периода. Валютные ячейки до этого пересчитывает applyRate.
 function volatileAssets(){
-  const fx=fxRate(true);                                    // активы продаём → ЦБ−5%
-  const crypto=VOL_CRYPTO_USD*fx;
-  const plzl=VOL_PLZL_QTY*(plzlPx()||0);                    // цена уже в рублях
-  const mega=VOL_MEGA_QTY*(megaUsd()||0)*fx;
-  const exchUsd=VOL_ETH_QTY*(ethUsd()||0)+VOL_ZK_QTY*zkPx()
-               +VOL_STRK_QTY*strkPx()+VOL_USDT;       // остатки на Bybit и BingX
-  const bybit=exchUsd*fx;
-  const sum=Math.round(crypto+plzl+mega+bybit);
-  return {crypto:Math.round(crypto),plzl:Math.round(plzl),mega:Math.round(mega),
-    bybit:Math.round(bybit),sum,
-    note:`Крипта $${F(VOL_CRYPTO_USD)} = ${F(crypto)} ₽ (56 кошельков, DeBank 27.08 — обновляется пересчётом портфеля) `
-        +`+ Полюс ${VOL_PLZL_QTY} шт × ${F(plzlPx()||0)} ₽ `
-        +`+ MegaETH ${F(VOL_MEGA_QTY)} × $${F2(megaUsd()||0)} `
-        +`+ биржи $${F(exchUsd)} (ETH ${VOL_ETH_QTY} × $${F(ethUsd()||0)} + ZK ${F(VOL_ZK_QTY)} × $${zkPx()} `
-        +`+ STRK ${F(VOL_STRK_QTY)} × $${strkPx()} + USDT ${VOL_USDT}). `
-        +`Курс продажи ${F2(fx)} ₽/$. Заморожены только количества — цены и курс живые.`};
+  const col=COLS.length-1, hidden=new Set(data.hidden||[]);
+  const parts={crypto:0,bybit:0,shares:0,plzl:0,mega:0};
+  const captions=[];
+  data.rows.forEach((row,i)=>{
+    const value=Number(row[col]||0);
+    if(!value || !Number.isFinite(value) || hidden.has(i)) return;
+    const label=LBL(i).trim();
+    if(/^(?:⛔|❌|СНЯТО|Отменено|🚀)/i.test(label)) return;
+    let key;
+    if(TYPE(i)==='exp' && /доли (?:ребят|друзей|участников)/i.test(label) && /крипт/i.test(label)) key='shares';
+    else if(TYPE(i)!=='inc') return;
+    else if(/^(?:[^А-ЯЁA-Z0-9]*)(?:крипта (?:вне|на)|продажа крипты|криптовалютный портфель|EVM\b)/iu.test(label)) key='crypto';
+    else if(/^[^А-ЯЁA-Z0-9]*Bybit\b/iu.test(label)) key='bybit';
+    else if(/^Акции Полюс/i.test(label)) key='plzl';
+    else if(/^MegaETH вестинг/i.test(label)) key='mega';
+    if(!key) return;
+    parts[key]+=value;
+    if(key!=='plzl') captions.push(label);
+  });
+  const net=parts.crypto+parts.bybit+parts.mega-parts.shares;
+  const sum=net+parts.plzl;
+  const note='Крипта после вычета долей '+F(net)+' ₽'+
+    '\nВне биржи '+F(parts.crypto)+' ₽ + Bybit '+F(parts.bybit)+' ₽'+
+    (parts.mega?' + MegaETH '+F(parts.mega)+' ₽':'')+' − доли '+F(parts.shares)+' ₽'+
+    '\nАкции Полюс '+F(parts.plzl)+' ₽\nАктивы по плану '+F(sum)+' ₽'+
+    (captions.length?'\n\n'+captions.join('\n'):'');
+  return {...parts,net,sum,note};
 }
 const ST_FIELDS=['raif','tkf','cash','ya','freedom','tbc','bybit','cashusd'];
 const ST_USD={freedom:1,tbc:1,bybit:1,cashusd:1};   // эти поля хранятся в ДОЛЛАРАХ, не в рублях
@@ -1789,17 +1785,26 @@ async function loadRate(){
 // Если данным больше 14 дней — спрашиваем, обновить ли. Сам не обновляю: запрос
 // к DeBank Pro платный, списываются units.
 const CRYPTO_STALE_DAYS=14;
-const cryptoRow=()=> (data.labels||[]).findIndex(l=>/Продажа крипты/i.test(l||''));
-function setCrypto(usd, tokens, nft){
-  const ri=cryptoRow(); if(ri<0) return false;
-  const ci=data.rows[ri].findIndex(v=>v);           // колонка, где строка стоит сейчас
-  if(ci<0) return false;
-  data.units=data.units||{};
-  data.units[ri+'_'+ci]={v:Math.round(usd),u:'usd'};
-  data.rows[ri][ci]=Math.round(usd*fxRate(true));
-  data.labels[ri]='Продажа крипты: токены $'+F(tokens)+' + NFT по floor $'+F(nft)
-                 +' = $'+F(usd)+' (55 EVM-кошельков)';
-  delete (data.days||{})[ri+'_'+ci];                // ручная разбивка больше не актуальна
+// У старых планов есть отдельная строка продажи EVM. В новом плане строка
+// «Крипта вне биржи» включает и другие активы. Её сверяют перед изменением.
+function setCrypto(snapshot){
+  const {total:usd,tokens,nft,addrs,per_addr,errors,day}=snapshot;
+  if(![usd,tokens,nft].every(v=>Number.isFinite(v)&&v>=0) || !addrs ||
+     !per_addr || Object.keys(per_addr).length!==addrs || (errors||[]).length ||
+     Math.abs(usd-tokens-nft)>0.02 || usd===0) return false;
+  const idx=(data.labels||[]).map((l,i)=>/^Продажа крипты/i.test(l.trim()) &&
+    !(data.hidden||[]).includes(i) && TYPE(i)==='inc' ? i : -1).filter(i=>i>=0);
+  if(idx.length!==1) return false;
+  const ri=idx[0], ci=data.rows[ri].findIndex(v=>v);
+  if(ci<0 || data.rows[ri].filter(Boolean).length!==1 || !fxRate(true)) return false;
+  const k=uKey(ri,ci), before=data.rows[ri][ci], oldLabel=LBL(ri);
+  if((data.days||{})[k] || (data.units||{})[k]?.u!=='usd') return false;
+  data.units[k]={v:usd,u:'usd'};
+  data.rows[ri][ci]=unitRub(data.units[k],true);
+  data.labels[ri]='Продажа крипты · '+day+' · токены $'+F(tokens)+' + NFT по floor $'+F(nft)
+                 +' = $'+F(usd)+' ('+addrs+' EVM-кошельков)';
+  data.cryptoDay=day;
+  logEv('edit',ri,ci,before,data.rows[ri][ci],{oldLabel});
   return true;
 }
 async function checkCrypto(){
@@ -1811,7 +1816,7 @@ async function checkCrypto(){
   if(age<CRYPTO_STALE_DAYS) return;
   const ok=confirm('Данные по крипте от '+base+' — им уже '+age+' дн.\n\n'
     +'Пересчитать сейчас?\n\n⚠️ Это ПЛАТНАЯ операция: DeBank Pro спишет units '
-    +'за 55 кошельков (баланс + список NFT). Floor берётся с CoinGecko, минимальный. '
+    +'за баланс и список NFT по кошелькам. Цены NFT берутся с CoinGecko. '
     +'Займёт около минуты.');
   if(!ok){ document.getElementById('saveInfo').textContent=
              'крипта не пересчитана (данным '+age+' дн.) — обновить можно перезагрузкой страницы'; return; }
@@ -1820,12 +1825,20 @@ async function checkCrypto(){
     const r=await fetch('/api/portfolio/recount',{method:'POST',body:'{}'});
     const j=await r.json();
     if(j.error){ document.getElementById('saveInfo').textContent='крипта: '+j.error; return; }
-    if(setCrypto(j.total,j.tokens,j.nft)){
+    if(!j.addrs || Object.keys(j.per_addr||{}).length!==j.addrs || (j.errors||[]).length){
+      document.getElementById('saveInfo').textContent='Получены неполные данные DeBank. Суммы плана сохранены без изменений.';
+      return;
+    }
+    if(setCrypto(j)){
       build(); autoSave();
       document.getElementById('saveInfo').textContent=
         'крипта пересчитана: токены $'+F(j.tokens)+' + NFT $'+F(j.nft)+' = $'+F(j.total)
         +' · кошельков '+j.addrs+' · коллекций проверено '+j.checked+' из '+j.collections
         +(j.skipped?' (остальные '+j.skipped+' считаны нулём)':'');
+    }
+    else {
+      document.getElementById('saveInfo').textContent='Кошельки EVM по DeBank и CoinGecko — $'+F(j.total)
+        +'. Суммы плана не менялись. Для обновления сверьте активы вне DeBank, биржу и доли в сессии «Крипта».';
     }
   }catch(e){ document.getElementById('saveInfo').textContent='крипта: пересчёт не удался ('+e+')'; }
 }

@@ -1,0 +1,49 @@
+:root {
+  --missed-bg: #fff0f0;
+  --missed-border: #d42536;
+  --missed-ink: #aa1224;
+  --flexible-ink: #346256;
+  --flexible-bg: #e6f4ed;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --missed-bg: #3e1c22;
+    --missed-border: #ff6473;
+    --missed-ink: #ffabb4;
+    --flexible-ink: #a2e2cc;
+    --flexible-bg: #183931;
+  }
+}
+:root[data-theme="dark"] {
+  --missed-bg: #3e1c22;
+  --missed-border: #ff6473;
+  --missed-ink: #ffabb4;
+  --flexible-ink: #a2e2cc;
+  --flexible-bg: #183931;
+}
+li.t.task-missed, .task.task-missed, li.task-item.task-missed, .d.task-missed {
+  background: var(--missed-bg);
+  border-color: var(--missed-border);
+  box-shadow: inset 3px 0 var(--missed-border);
+}
+.task-state {
+  display: inline-block;
+  padding: 2px 6px;
+  margin: 0 6px 4px 0;
+  border-radius: 5px;
+  font: 650 12px/1.35 -apple-system, system-ui, sans-serif;
+  color: var(--flexible-ink);
+  background: var(--flexible-bg);
+}
+.task-missed > .task-state, .task-missed > .t > .task-state,
+.task-missed > .head > .tt > .task-state {
+  background: #ba152c;
+  color: #fff;
+}
+.task-missed-count {
+  display: block;
+  color: var(--missed-ink);
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
