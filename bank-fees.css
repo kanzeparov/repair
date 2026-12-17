@@ -1,0 +1,21 @@
+#bank-fees {margin:0 0 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font:13px/1.45 var(--sans)}
+#bank-fees header,#bank-fees .bf-main {display:flex;gap:6px 16px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+#bank-fees header {padding:10px 15px;border-bottom:1px solid var(--line)}
+#bank-fees h2 {margin:0;font:600 15px/1.4 var(--sans)}
+#bank-fees .bf-items {display:grid;grid-template-columns:1.17fr .93fr 1fr}
+#bank-fees article {padding:12px 15px;min-width:0}
+#bank-fees article+article {border-left:1px solid var(--line)}
+#bank-fees strong {color:var(--accent);font:600 15px/1.45 var(--mono)}
+#bank-fees .bf-pending {color:var(--warn);font:600 12px/1.45 var(--sans)}
+#bank-fees p,#bank-fees small {margin:4px 0 0;color:var(--muted);font-size:12px}
+#bank-fees summary,#bank-fees a {cursor:pointer;color:var(--accent);font-weight:600;font-size:12px}
+#bank-fees summary {padding:9px 15px;border-top:1px solid var(--line)}
+#bank-fees .bf-list {padding:0 15px 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:6px 24px}
+#bank-fees .bf-line {display:flex;justify-content:space-between;gap:8px;border-top:1px dashed var(--line);padding-top:6px}
+#bank-fees .bf-line b {font:600 12px/1.45 var(--mono);white-space:nowrap}
+#bank-fees .bf-line small {display:block;margin:0}
+@media(max-width:900px){
+ #bank-fees .bf-items {grid-template-columns:1fr}
+ #bank-fees article+article {border-left:0;border-top:1px solid var(--line)}
+ #bank-fees article {padding:10px 13px}
+}

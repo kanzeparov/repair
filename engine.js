@@ -39,6 +39,7 @@ const uKey=(r,c)=>r+'_'+c;
 const SPREAD=0.05;
 function cbrUsd(){ return (FX&&FX.cbr) || data.cbrUsd || 0; }
 function cbrKzt(){ return (FX&&FX.kzt&&FX.kzt.cbr) || data.cbrKzt || 0; }
+function cbrGel(){ return (FX&&FX.gel&&FX.gel.cbr) || data.cbrGel || 0; }
 function cbrGbp(){ return (FX&&FX.gbp&&FX.gbp.cbr) || data.cbrGbp || 0; }
 const side=isInc=> isInc ? (1-SPREAD) : (1+SPREAD);
 // Пополнение Freedom из рублей: фиксированный курс покупки, заданный пользователем.
@@ -48,6 +49,7 @@ function fundingRate(){ return Number(data.fxFunding && data.fxFunding.rubPerUsd
 function fundingNote(){ return data.fxFunding ? 'Т-Банк → Freedom, '+fundingRate()+' ₽/$' : 'ЦБ+5%'; }
 function fxRate(isInc){ return isInc ? cbrUsd()*side(true) : fundingRate(); }
 function kztRate(isInc){ return isInc ? cbrKzt()*side(true) : (cbrUsd() ? cbrKzt()/cbrUsd()*fundingRate() : 0); }
+function gelRate(isInc){ return isInc ? cbrGel()*side(true) : (cbrUsd() ? cbrGel()/cbrUsd()*fundingRate() : 0); }
 function gbpRate(isInc){ return isInc ? cbrGbp()*side(true) : (cbrUsd() ? cbrGbp()/cbrUsd()*fundingRate() : 0); }
 function ethUsd(){  return (CR&&CR.eth&&CR.eth.usd) || data.ethUsd || 0; }
 function megaUsd(){ return (CR&&CR.mega&&CR.mega.usd) || data.megaUsd || 0; }
@@ -144,7 +146,7 @@ function periodDates(ci){
   return out;
 }
 function today0(){ const t=new Date(); t.setHours(0,0,0,0); return t; }
-// Любая нерублёвая ячейка сводится к долларам по кросс-курсу ЦБ: тенге и фунты
+// Любая нерублёвая ячейка сводится к долларам по кросс-курсу ЦБ: тенге, лари и фунты
 // списываются с той же валютной карты и едят тот же остаток.
 // Единицы, которые уже выражены в рублях (акции на Мосбирже). Такая ячейка не трогает
 // долларовый пул — иначе продажа Полюса «пополняла» бы валюту, которой нет.
@@ -155,6 +157,7 @@ function usdOf(q){
   if(q.u==='usd')  return q.v;
   if(q.u==='mega') return q.v*megaUsd();
   if(q.u==='gbp')  return cbrUsd()? q.v*cbrGbp()/cbrUsd() : 0;
+  if(q.u==='gel')  return cbrUsd()? q.v*cbrGel()/cbrUsd() : 0;
   if(q.u==='kzt')  return cbrUsd()? q.v*cbrKzt()/cbrUsd() : 0;
   return 0;
 }

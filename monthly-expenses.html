@@ -11,6 +11,7 @@
 @media(max-width:850px){.kpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.row{grid-template-columns:minmax(145px,1fr) 90px 80px}.bar{display:none}}
 @media(max-width:520px){body{padding:14px 9px 40px}.kpis{grid-template-columns:1fr}.row{grid-template-columns:1fr auto}.row .num:last-child{display:none}.charge{grid-template-columns:46px 1fr}.charge b{grid-column:2}.head h1{font-size:22px}}
 </style>
+<link rel="stylesheet" href="bank-fees.css?v=20261217">
 </head>
 <body><main class="page">
   <nav class="nav"><a href="plan.html">← Финансовый план</a><a href="/">Главная</a></nav>
@@ -21,6 +22,8 @@
     <div class="kpi warn"><small>Повседневные лимиты</small><b>≈ 115 000 ₽</b></div>
     <div class="kpi crit"><small>Мелкие операции ≤500 ₽</small><b>≈ 21 800 ₽</b></div>
   </section>
+  <section id="bank-fees" aria-label="Банковские комиссии" hidden></section>
+  <script src="bank-fees.js?v=20261217" defer data-load-plan></script>
   <div class="grid">
     <section class="panel"><div class="panel-title">Категории: факт и месячный лимит</div>
       <div class="row"><div class="name"><b>Продукты · ВкусВилл</b><small>123 394 ₽ за 3 мес. · 145 покупок · средний чек 851 ₽</small></div><div class="bar"><i style="width:100%"></i></div><div class="num">41 100 ₽<small>факт/мес.</small></div><div class="num">42 000 ₽<small>лимит</small></div></div>

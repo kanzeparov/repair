@@ -170,6 +170,7 @@
   .history-item strong{font:600 12px var(--mono);white-space:nowrap}
   @media(max-width:620px){.history-item{grid-template-columns:1fr auto}.history-item time{grid-column:1/-1}}
 </style>
+<link rel="stylesheet" href="bank-fees.css?v=20261217">
 </head>
 <body>
   <details style="margin:0 0 12px">
@@ -247,6 +248,7 @@
     <div class="burn-t" id="bEndBox"><small>Валюты хватит до</small><b id="bEnd">—</b><i id="bEndSub"></i></div>
   </div>
 
+  <section id="bank-fees" aria-label="Банковские комиссии" hidden></section>
   <section class="monthly" aria-labelledby="monthlyTitle" hidden>
     <div class="monthly-head">
       <div><h2 id="monthlyTitle">Ежемесячные траты — конкретный базовый месяц</h2>
@@ -323,7 +325,8 @@
   «Разница» — нарастающий остаток: старт + доходы − расходы. ПВ за объект 2 млн — строка 01.09; доплата за объект — ячейка 31.12 (правь под цену лота). KPI «Ипотека-2» показывает, какой второй ипотекой закрывается минус года, и её платёж. «Не продаю»: продажа/гашения/покупка убраны, возвращены платежи по кредитам (~75к/мес), минималки ТКФ и ипотека 38к — долги при этом никуда не деваются. Выбор сценария сбрасывает ручные правки ячеек. Финальные −3 млн в плане = остаток второй ипотеки после декабрьского ЧДП, поэтому отрицательная «Разница» на 31.12 — это по замыслу.
   Данные живут в localStorage этого браузера; «Сброс» возвращает план 05.07. Крупные сценарные развилки (стратегии А/Б/В/Г, Монте-Карло) — в «Финкалькуляторе», а это — рабочая помесячная таблица.</p>
 
-<script src="engine.js?v=20261106-funding"></script>
+<script src="bank-fees.js?v=20261217"></script>
+<script src="engine.js?v=20261217-gel"></script>
 <script>
 // Движок вынесен в отдельный файл. Если он не загрузился (сервер перезапускался в этот
 // момент, отдал 404 или страница открыта как file://) — таблица молча оставалась пустой,
@@ -427,7 +430,7 @@ function logEv(k,ri,c,from,to,extra){
 }
 
 // ---- ячейки в валюте и токенах -----------------------------------------
-// В ячейку можно написать «10д» (доллары), «54990тг» (тенге) или «4167mega»
+// В ячейку можно написать «10д» (доллары), «54990тг» (тенге), «100₾» (лари) или «4167mega»
 // (токены MegaETH). Сама единица хранится в data.units["строка_колонка"] = {v,u},
 // а в rows[][] всегда лежат рубли — поэтому итоги, месячные суммы и проценты
 // считаются как раньше. Курсы тянет сервер раз в сутки: доллар и тенге с ЦБ
@@ -437,6 +440,8 @@ const UNITS={
          rub:i=>fxRate(i)},
   kzt : {re:/^\s*(-?[\d\s]*[.,]?\d+)\s*(₸|тг|тенге|kzt)\s*$/i,  sfx:'тг',     name:'₸',
          rub:i=>kztRate(i)},
+  gel : {re:/^\s*(-?[\d\s]*[.,]?\d+)\s*(₾|лари|gel)\s*$/i, sfx:'₾', name:'₾',
+         rub:i=>gelRate(i)},
   gbp : {re:/^\s*(-?[\d\s]*[.,]?\d+)\s*(£|ф|фунт[а-я]*|gbp)\s*$/i, sfx:'ф',  name:'£',
          rub:i=>gbpRate(i)},
   mega: {re:/^\s*(-?[\d\s]*[.,]?\d+)\s*(mega|мега|меga)\s*$/i,  sfx:' mega',  name:'MEGA',
@@ -489,7 +494,7 @@ function cellTitle(r,c){
   if(RUB_UNITS[q.u])
     return `${q.v} шт × ${F2(rate)} ₽${plus} = ${F(data.rows[r][c]||0)} ₽ (цена MOEX, обновляется сама)`;
   return `${head} × ${F2(rate)} ₽${plus} = ${F(data.rows[r][c]||0)} ₽`
-    + `  (ЦБ ${inc?'−':'+'}${SPREAD*100}%: ${inc?'продажа':'покупка'})`;
+    + (inc ? `  (продажа по ЦБ −${SPREAD*100}%)` : `  (${fundingNote()})`);
 }
 function setCell(r,c,raw){                     // запись ячейки: рубли, валюта или токены
   if(!data.units) data.units={};
@@ -536,7 +541,7 @@ function applyRate(){                          // пересчитать все 
   // тысяч, а в журнале не оставалось НИЧЕГО — и история KPI такой скачок объяснить не могла
   // (разбор 28.08.2026). Теперь смена курса пишется в журнал одной записью k='rate'.
   const RATE_FIELDS=[['cbr',cbrUsd,'cbrUsd','ЦБ $'],['kzt',cbrKzt,'cbrKzt','ЦБ ₸'],
-                     ['gbp',cbrGbp,'cbrGbp','ЦБ £'],['mega',megaUsd,'megaUsd','MEGA $'],
+                     ['gel',cbrGel,'cbrGel','ЦБ ₾'],['gbp',cbrGbp,'cbrGbp','ЦБ £'],['mega',megaUsd,'megaUsd','MEGA $'],
                      ['eth',ethUsd,'ethUsd','ETH $'],['zk',zkPx,'zkUsd','ZK $'],
                      ['strk',strkPx,'strkUsd','STRK $'],['plzl',plzlPx,'plzlPx','Полюс ₽']];
   const wasR={}, nowR={}, movedR=[], fmtR=v=>Math.abs(v)<1?String(v):F2(v);
@@ -555,6 +560,7 @@ function showRate(){
   const bits=[];
   if(cbrUsd()) bits.push('$ '+F2(cbrUsd()));
   if(cbrGbp()) bits.push('£ '+F2(cbrGbp()));
+  if(cbrGel()) bits.push('₾ '+F2(cbrGel()));
   if(cbrKzt()) bits.push('₸ '+cbrKzt().toFixed(4));
   if(megaUsd()) bits.push('MEGA '+F2(megaUsd()*cbrUsd()));
   el.textContent = bits.length ? bits.join(' · ') : 'курсы не получены';
@@ -713,6 +719,7 @@ function build(){
   calc();
 }
 function calc(){
+  window.renderBankFees?.(data);
   const inc=z(),exp=z();
   data.rows.forEach((row,ri)=>{
     for(let c=0;c<COLS.length;c++){
@@ -941,7 +948,7 @@ function reverseMoneyEvent(state,ev){
   // витрина, движок считает по единицам и курсу, поэтому откатывать надо именно курс.
   if(ev.k==='rate' && ev.from && typeof ev.from==='object'){
     const f=ev.from, put=(k,field)=>{ if(f[k]!=null) state[field]=f[k]; };
-    put('cbr','cbrUsd'); put('kzt','cbrKzt'); put('gbp','cbrGbp');
+    put('cbr','cbrUsd'); put('kzt','cbrKzt'); put('gbp','cbrGbp'); put('gel','cbrGel');
     put('mega','megaUsd'); put('eth','ethUsd'); put('plzl','plzlPx');
     put('zk','zkUsd'); put('strk','strkUsd');
     return true;
@@ -1063,7 +1070,7 @@ document.querySelectorAll('[data-history-days]').forEach(b=>b.addEventListener('
 });
 // ─── Расход до конца года: рубли и валюта раздельно ────────────────────────────────
 // Считаем по колонкам до 31.12 включительно, январь не берём — год закрывается декабрём.
-// Валютные ячейки (usd/kzt/gbp/mega) в рублёвый расход не попадают и наоборот: движок
+// Валютные ячейки (usd/kzt/gbp/gel/mega) в рублёвый расход не попадают и наоборот: движок
 // разводит их по разным кошелькам, и метрика обязана делать так же.
 function burnStats(series){
   const DEC=COLS.indexOf('31.12');

@@ -286,14 +286,14 @@ def recount_portfolio():
     return out
 
 def cbr_usd():
-    """Курсы ЦБ (доллар и тенге), кэш на сутки. Тянет сервер, а не браузер: у cbr.ru нет CORS.
+    """Курсы ЦБ (USD, KZT, GBP, GEL), кэш на сутки. Тянет сервер, а не браузер: у cbr.ru нет CORS.
     Ключи cbr/rate оставлены на верхнем уровне для совместимости — это доллар."""
     today = datetime.date.today().isoformat()
     cached = None
     try:
         with open(RATE_FILE, encoding="utf-8") as f:
             cached = json.load(f)
-        if cached.get("day") == today and "kzt" in cached and "gbp" in cached:
+        if cached.get("day") == today and all(k in cached for k in ("kzt", "gbp", "gel")):
             return cached
     except Exception:
         pass
@@ -304,7 +304,7 @@ def cbr_usd():
         got = {}
         for v in root.findall("Valute"):
             code = v.findtext("CharCode")
-            if code in ("USD", "KZT", "GBP"):
+            if code in ("USD", "KZT", "GBP", "GEL"):
                 nom = float(v.findtext("Nominal").replace(",", "."))
                 val = float(v.findtext("Value").replace(",", "."))
                 got[code] = val / nom
@@ -313,7 +313,7 @@ def cbr_usd():
                    "cbr": round(got["USD"], 4),
                    "rate": round(got["USD"] * (1 - RATE_DISCOUNT), 6),
                    "discount": RATE_DISCOUNT}
-            for code, key in (("KZT", "kzt"), ("GBP", "gbp")):
+            for code, key in (("KZT", "kzt"), ("GBP", "gbp"), ("GEL", "gel")):
                 if code in got:
                     out[key] = {"cbr": round(got[code], 6),
                                 "rate": round(got[code] * (1 - RATE_DISCOUNT), 6)}
